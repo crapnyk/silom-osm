@@ -1,0 +1,36 @@
+name: Ingest OSM site data
+
+on:
+  workflow_dispatch:
+    inputs:
+      area:
+        description: Area name
+        default: silom
+      bbox:
+        description: "Bounding box W,S,E,N"
+        default: "100.515,13.715,100.545,13.735"
+  schedule:
+    - cron: "17 20 * * 0"   # weekly, Sunday 20:17 UTC
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Apply database migrations
+        run: |
+          sudo apt-get install -y postgresql-client >/dev/null
+          for f in supabase/migrations/*.sql; do psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Fetch OSM and load snapshot
+        run: node scripts/ingest-osm.mjs
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AREA: ${{ github.event.inputs.area || 'silom' }}
+          BBOX: ${{ github.event.inputs.bbox || '100.515,13.715,100.545,13.735' }}
