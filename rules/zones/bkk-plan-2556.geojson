@@ -1,0 +1,57 @@
+{
+  "type": "FeatureCollection",
+  "name": "bkk-plan-2556 zones (demo)",
+  "properties": {
+    "accuracy": "APPROXIMATE demo boundary around the Silom CBD; not yet traced from the official BCP 2556 map sheet"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "code": "P5",
+        "name": "Commercial P.5 (Silom CBD)",
+        "planVersion": "bkk-plan@2556.0.0",
+        "accuracy": "approximate"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              100.5205,
+              13.73
+            ],
+            [
+              100.533,
+              13.7318
+            ],
+            [
+              100.5418,
+              13.729
+            ],
+            [
+              100.544,
+              13.7232
+            ],
+            [
+              100.5385,
+              13.7168
+            ],
+            [
+              100.528,
+              13.716
+            ],
+            [
+              100.519,
+              13.7215
+            ],
+            [
+              100.5205,
+              13.73
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

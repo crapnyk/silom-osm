@@ -1,0 +1,82 @@
+{
+  "manifest": {
+    "id": "mr55",
+    "version": "2543.68.0",
+    "instrument": "Ministerial Regulation No. 55 (2000), as amended by No. 68 (2020)",
+    "status": "in-force",
+    "effectiveFrom": "2000-08-07",
+    "effectiveTo": null,
+    "supersedes": null,
+    "sources": [
+      "https://www.yotathai.com/yotanews/rule55-buildinglaw-manual"
+    ],
+    "changelog": "Side, front and sky-plane rules."
+  },
+  "rules": [
+    {
+      "id": "side_setback_low",
+      "label": "Side setback, up to 9 m",
+      "kind": "setback",
+      "edge": "side",
+      "heightBand": [
+        0,
+        9
+      ],
+      "value": 2.0,
+      "unit": "m",
+      "clause": "MR 55 Art. 50(1): walls with openings, building up to 9 m",
+      "source": "https://www.sanook.com/women/229021/",
+      "verified": "secondary"
+    },
+    {
+      "id": "side_setback_mid",
+      "label": "Side setback, above 9 m",
+      "kind": "setback",
+      "edge": "side",
+      "heightBand": [
+        9,
+        9999
+      ],
+      "value": 3.0,
+      "unit": "m",
+      "clause": "MR 55 Art. 50(2): walls with openings, building over 9 m",
+      "source": "https://www.sanook.com/women/229021/",
+      "verified": "secondary"
+    },
+    {
+      "id": "front_setback",
+      "label": "Front setback from road",
+      "kind": "setback",
+      "edge": "road",
+      "tiers": [
+        {
+          "roadMax": 10,
+          "fromCentreline": 3.0
+        },
+        {
+          "roadMax": 20,
+          "ratioOfWidth": 0.1
+        },
+        {
+          "roadMax": 9999,
+          "value": 2.0
+        }
+      ],
+      "unit": "m",
+      "clause": "MR 55 Art. 41",
+      "source": null,
+      "verified": "to-verify"
+    },
+    {
+      "id": "sky_plane",
+      "label": "Sky-plane from the far side of the road",
+      "kind": "skyplane",
+      "edge": "road",
+      "ratio": 2.0,
+      "unit": "height : distance",
+      "clause": "MR 55 Art. 44: height at most 2 x horizontal distance to the far side of the road",
+      "source": null,
+      "verified": "to-verify"
+    }
+  ]
+}

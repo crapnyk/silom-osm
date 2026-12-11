@@ -4,7 +4,12 @@
   "description": "",
   "scripts": {
     "ingest": "node scripts/ingest-osm.mjs",
-    "ingest:dry": "DRY_RUN=1 node scripts/ingest-osm.mjs"
+    "ingest:dry": "DRY_RUN=1 node scripts/ingest-osm.mjs",
+    "test": "vitest run --root packages/core",
+    "build": "npm run build -w apps/web",
+    "dev": "npm run dev -w apps/web",
+    "test:db": "node scripts/test-db.mjs",
+    "rules:check": "node scripts/publish-rules.mjs --dry-run"
   },
   "keywords": [],
   "author": "",
@@ -14,5 +19,15 @@
     "pg": "^8.23.1"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-postgis": "^0.3.3",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
 }

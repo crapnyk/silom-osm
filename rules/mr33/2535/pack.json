@@ -1,0 +1,67 @@
+{
+  "manifest": {
+    "id": "mr33",
+    "version": "2535.0.0",
+    "instrument": "Ministerial Regulation No. 33 (1992): high-rise and extra-large buildings",
+    "status": "in-force",
+    "effectiveFrom": "1992-01-01",
+    "effectiveTo": null,
+    "supersedes": null,
+    "sources": [
+      "https://cuir.car.chula.ac.th/bitstream/123456789/65705/4/Chumrunpol_ch_ch3_p.pdf"
+    ],
+    "changelog": "High-rise setbacks, access and open land."
+  },
+  "rules": [
+    {
+      "id": "highrise_setback",
+      "label": "High-rise setback / fire access",
+      "kind": "setback",
+      "edge": "all",
+      "heightBand": [
+        23,
+        9999
+      ],
+      "value": 6.0,
+      "unit": "m",
+      "clause": "MR 33: fire access around high-rise, modelled as 6 m from every boundary",
+      "source": null,
+      "verified": "to-verify"
+    },
+    {
+      "id": "highrise_access",
+      "label": "High-rise frontage and road width",
+      "kind": "access",
+      "tiers": [
+        {
+          "gfaMax": 30000,
+          "minFrontage": 12.0,
+          "minRoad": 10.0
+        },
+        {
+          "gfaMax": 1000000000000.0,
+          "minFrontage": 12.0,
+          "minRoad": 18.0
+        }
+      ],
+      "clause": "MR 33 Art. 2",
+      "source": "https://cuir.car.chula.ac.th/bitstream/123456789/65705/4/Chumrunpol_ch_ch3_p.pdf",
+      "verified": "secondary"
+    },
+    {
+      "id": "open_land_residential",
+      "label": "Open land, high-rise residential",
+      "kind": "min",
+      "value": 0.3,
+      "unit": "x plot area",
+      "appliesTo": {
+        "buildingType": [
+          "condo"
+        ]
+      },
+      "clause": "High-rise residential: 30% of the plot left open",
+      "source": "https://www.bangkokpost.com/business/news/1676200/high-rises-skirt-law-to-spring-up-in-narrow-sois",
+      "verified": "secondary"
+    }
+  ]
+}

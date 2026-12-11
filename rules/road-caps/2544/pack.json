@@ -1,0 +1,30 @@
+{
+  "manifest": {
+    "id": "road-caps",
+    "version": "2544.0.0",
+    "instrument": "Narrow-road caps (Building Control Act regulations / BMA ordinance)",
+    "status": "in-force",
+    "effectiveFrom": "2001-01-01",
+    "effectiveTo": null,
+    "supersedes": null,
+    "sources": [
+      "https://www.bangkokpost.com/business/news/1676200/high-rises-skirt-law-to-spring-up-in-narrow-sois"
+    ],
+    "changelog": "Road under 10 m."
+  },
+  "rules": [
+    {
+      "id": "narrow_road_cap",
+      "label": "Narrow-road cap",
+      "kind": "cap",
+      "when": {
+        "roadWidthLt": 10.0
+      },
+      "maxHeight": 23.0,
+      "maxGfa": 10000.0,
+      "clause": "Road under 10 m: height under 23 m, floor area under 10,000 m2",
+      "source": "https://www.bangkokpost.com/business/news/1676200/high-rises-skirt-law-to-spring-up-in-narrow-sois",
+      "verified": "secondary"
+    }
+  ]
+}
