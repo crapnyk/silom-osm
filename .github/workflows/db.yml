@@ -1,0 +1,56 @@
+name: Database migrations and rule packs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "rules/**"
+      - "scripts/publish-rules.mjs"
+  workflow_dispatch:
+
+concurrency:
+  group: database
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Validate rule packs
+        run: node scripts/publish-rules.mjs --dry-run
+      - name: Test migrations on in-memory PostGIS
+        run: node scripts/test-db.mjs
+      - name: Engine tests
+        run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Check secret
+        run: test -n "$SUPABASE_DB_URL" || (echo "SUPABASE_DB_URL secret is missing or empty" && exit 1)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Apply migrations
+        run: |
+          sudo apt-get install -y postgresql-client >/dev/null
+          for f in supabase/migrations/*.sql; do echo "== $f"; psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f "$f"; done
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Publish rule packs and zones
+        run: node scripts/publish-rules.mjs
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
