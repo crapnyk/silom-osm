@@ -2,9 +2,10 @@
 // (terraces where the sky-plane leans back from a road) and a scheme's floors.
 import type { Feature, FeatureCollection, MultiPolygon } from 'geojson';
 import type { DesignResult } from '@massing/contracts';
+import { GROUND_ZONES, SITE_ZONE_STYLE } from './site-zones';
 
 export type MassingView = 'envelope' | string; // 'envelope' or a scheme id
-export type MassingKind = 'envelope' | 'floor';
+export type MassingKind = 'envelope' | 'floor' | 'site';
 
 type Polys = [number, number][][][];
 
@@ -46,6 +47,13 @@ export function massingScene(result: DesignResult | null, schemeId: string | nul
       for (const band of regime?.envelope ?? []) features.push(slab(band.polys, band.z0, band.z1, 'envelope', `${band.z0.toFixed(1)}–${band.z1.toFixed(1)} m`));
     }
     for (const floor of scheme?.floors ?? []) features.push(slab(floor.polys, floor.z0, floor.z1, 'floor', `Floor ${floor.level}`));
+    // the option's site plan on the ground: garden, paving, driveway and fire lane
+    for (const zone of scheme?.site.zones ?? []) {
+      if (!GROUND_ZONES.includes(zone.kind)) continue;
+      const f = slab(zone.polys, 0, 0, 'site', SITE_ZONE_STYLE[zone.kind].label);
+      f.properties = { ...f.properties, zone: zone.kind, color: SITE_ZONE_STYLE[zone.kind].fill, outline: SITE_ZONE_STYLE[zone.kind].stroke };
+      features.push(f);
+    }
   }
   return { type: 'FeatureCollection', features };
 }

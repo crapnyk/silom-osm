@@ -60,6 +60,11 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   `advisory` (CheckRow.advisory: tests a design assumption, shown as "review", does not fail the option).
   Program gained personsPerUnit, parkingM2PerSpace, basementCoverage, maxBasementLevels, plantableShare.
   The new packs reach live Supabase only after a push (db.yml); until then run the API with RULES_SOURCE=file.
+- 13 Dec site plan: engine stage SitePlanner (packages/engine/src/site) lays out each option's ground floor: building,
+  fire lane (new kind `fire-lane`, mr33@2535.0.2, 6 m, high-rise, podium included), one driveway from the widest road,
+  garden (strips under minGardenWidthM count as paving). Scheme.site carries the zones. Green area is a GardenNeed met on
+  the measured garden: DesignEngine.fitSite shrinks a footprint until it fits (plantableShare assumption removed).
+  Low-rise forms spread the floor-area cap over every floor under the height limit (plateBudgetM2).
 - Current checks: 47 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production deployment has not been verified.
 

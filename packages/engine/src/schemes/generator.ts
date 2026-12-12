@@ -6,7 +6,12 @@ import type { MultiPoly } from '@massing/geometry';
 export interface GeneratorContext {
   program: Program;
   coverMax: number; // largest ground footprint the open-space rules allow
+  /** Low-rise: the floor-area cap spread over every floor under the height limit, so the cap is not spent on one
+   * wide floor. High-rise: Infinity, as the forms set their own height there. */
+  plateBudgetM2: number;
   highRegime: boolean;
+  /** Where building may stand at all, e.g. the plot less a fire-lane band; null = the whole envelope. */
+  buildable: MultiPoly | null;
 }
 
 /** How a form is named and explained to the user under one regime. */

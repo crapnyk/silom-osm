@@ -28,6 +28,7 @@ export interface SchemeFacts {
   highrise: boolean; // the design reaches the high-rise height
   lowRegime: boolean; // the design was made under the low-rise regime
   units: number | null; // whole units, from the program; null when the type has none
+  site: { gardenM2: number; minClearanceM: number }; // measured on the option's site plan
   program: Program; // the design assumptions the scheme used
 }
 

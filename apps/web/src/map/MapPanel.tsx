@@ -154,6 +154,9 @@ export default function MapPanel(props: MapPanelProps) {
       },
       { id: 'plot-fill', type: 'fill', source: 'plot', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#ee8844', 'fill-opacity': 0.22 } },
       { id: 'plot-line', type: 'line', source: 'plot', paint: { 'line-color': '#bf4d20', 'line-width': 3 } },
+      // the option's site plan on the ground; drawn before every extrusion so it never paints over a building face
+      { id: 'site-fill', type: 'fill', source: 'massing', filter: ['==', ['get', 'kind'], 'site'], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.85 } },
+      { id: 'site-line', type: 'line', source: 'massing', filter: ['==', ['get', 'kind'], 'site'], paint: { 'line-color': ['get', 'outline'], 'line-width': 1, 'line-opacity': 0.7 } },
     );
 
     if (contextEnabled) {

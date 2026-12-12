@@ -73,9 +73,12 @@ export function OptionDetail({ result, scheme, plot, frontages, entry, tweaks, o
             <Stat label="Typical upper floor" value={`${n(scheme.typicalFloorM2)} m²`} />
             <Stat label="FAR (modelled)" value={scheme.far.toFixed(2)} />
             <Stat label="Open ground" value={`${Math.round(scheme.openSpaceRatio * 100)}%`} hint={`${n(scheme.openSpaceM2)} m²`} />
+            <Stat label="Garden" value={`${n(scheme.site.gardenM2)} m²`} hint={`${Math.round((scheme.site.gardenM2 / result.plotAreaM2) * 100)}% of the plot, on the site plan`} />
+            <Stat label="Clear to boundary" value={`${scheme.site.minClearanceM.toFixed(1)} m`} hint="tightest side of the ground floor" />
           </div>
           <Alert tone="warning" title="Not modelled yet">
-            FAR bonuses, pervious (water-absorbing) ground, fire stairs and travel distance, lift cores, and parking ramp layout.
+            FAR bonuses, pervious (water-absorbing) ground, fire stairs and travel distance, lift cores, parking ramp layout and drop-off.
+            The site plan is a first test fit: one straight driveway from the widest road, garden wherever ground is at least the narrowest-strip width.
             Floor heights, efficiency, parking area per car and basement levels are assumptions, not law; change them under Adjust.
           </Alert>
         </div>

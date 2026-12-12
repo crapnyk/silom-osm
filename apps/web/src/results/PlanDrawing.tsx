@@ -1,6 +1,7 @@
-// A plan drawing of one option: the plot, its open ground, the ground-floor footprint and the
-// typical upper floor, with the roads it faces. Drawing only: every area is the engine's.
+// A plan drawing of one option: its site plan (garden, paving, driveway, fire lane), the ground-floor footprint and
+// the typical upper floor, with the roads it faces. Drawing only: every zone and area is the engine's.
 import type { Frontage, LonLat, Scheme } from '@massing/contracts';
+import { GROUND_ZONES, SITE_ZONE_STYLE } from '../map/site-zones';
 
 type Polys = [number, number][][][];
 
@@ -44,6 +45,9 @@ export function PlanDrawing({ plot, frontages, scheme, detailed = false }: PlanD
     <figure className={detailed ? 'plan-drawing detailed' : 'plan-drawing'}>
       <svg viewBox={`${minX} ${minY} ${w} ${h}`} role="img" aria-label={`Plan of ${scheme.name}`}>
         <path d={ringPath(outline)} className="plan-open" strokeWidth={stroke} />
+        {scheme.site.zones.filter((z) => GROUND_ZONES.includes(z.kind)).map((z, i) => (
+          <path key={i} d={polysPath(z.polys as Polys)} fill={SITE_ZONE_STYLE[z.kind].fill} stroke={SITE_ZONE_STYLE[z.kind].stroke} strokeWidth={stroke * 0.6} fillRule="evenodd" />
+        ))}
         {ground && <path d={polysPath(ground.polys as Polys)} className="plan-ground" strokeWidth={stroke} fillRule="evenodd" />}
         {typical && <path d={polysPath(typical.polys as Polys)} className="plan-typical" strokeWidth={stroke * 1.6} strokeDasharray={`${stroke * 4} ${stroke * 2}`} fillRule="evenodd" />}
         {frontages.flatMap((f) => f.edges.map((e) => {
@@ -63,7 +67,10 @@ export function PlanDrawing({ plot, frontages, scheme, detailed = false }: PlanD
       </svg>
       {detailed && (
         <figcaption className="plan-legend">
-          <span><i className="plan-open" /> Open ground: green area, driveways, fire access</span>
+          {scheme.site.zones.filter((z) => z.kind !== 'building').map((z) => (
+            <span key={z.kind}><i style={{ background: SITE_ZONE_STYLE[z.kind].fill, border: `1px solid ${SITE_ZONE_STYLE[z.kind].stroke}` }} />
+              {SITE_ZONE_STYLE[z.kind].label} <b className="font-mono font-medium text-zinc-700">{Math.round(z.areaM2).toLocaleString()} m²</b></span>
+          ))}
           <span><i className="plan-ground" /> Ground floor</span>
           {typical && <span><i className="plan-typical" /> Typical upper floor</span>}
           <span><i className="plan-road" /> Road frontage</span>

@@ -6,6 +6,7 @@ import { fmt, unitCount, type SchemeFacts } from '@massing/rules';
 import type { CompiledRules } from '../compile/rule-compiler';
 import type { EnvelopeBuilder } from '../envelope/envelope-builder';
 import type { Plot } from '../plot/plot';
+import type { LocalSitePlan } from '../site/site-planner';
 import type { Stack } from '../schemes/floor-stacker';
 
 export class SchemeChecker {
@@ -26,12 +27,13 @@ export class SchemeChecker {
     return r ? `${r.clause} (${r.pack})` : 'derived';
   }
 
-  check(stack: Stack, lowRegime: boolean): CheckRow[] {
+  check(stack: Stack, lowRegime: boolean, site: LocalSitePlan): CheckRow[] {
     const foot = stack.floors.length ? stack.floors[0].a : 0;
     const facts: SchemeFacts = {
       heightM: stack.heightM, gfaM2: stack.gfaM2, openSpaceM2: this.plot.areaM2 - foot,
       highrise: stack.heightM >= this.highriseHeightM, lowRegime,
       units: unitCount(stack.gfaM2, this.program), program: this.program,
+      site: { gardenM2: site.gardenM2, minClearanceM: site.minClearanceM },
     };
     const n = stack.floors.length;
     const rows: CheckRow[] = [{ rule: 'viable', check: 'At least one usable floor fits', actual: `${n} floors`, limit: '≥ 1', pass: n >= 1, source: this.source('viable') }];

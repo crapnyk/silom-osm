@@ -1,7 +1,7 @@
 // Stacks floors for one generator: each plate must fit the envelope at its top, be wide
 // enough to use, and keep total floor area within the regime's cap.
 import type { Program } from '@massing/contracts';
-import { area, isEmpty, MultiPoly, openingWidth } from '@massing/geometry';
+import { area, intersection, isEmpty, MultiPoly, openingWidth } from '@massing/geometry';
 import type { EnvelopeBuilder } from '../envelope/envelope-builder';
 import type { GeneratorContext, SchemeGenerator } from './generator';
 
@@ -19,6 +19,19 @@ export class FloorStacker {
     private readonly gfaCapM2: number,
   ) {}
 
+  /** Floors that fit under the height cap: the ground floor plus whole typical floors. */
+  floorsUnderCap(): number {
+    const { groundFloorM: g, floorToFloorM: f } = this.program;
+    return this.heightCapM < g ? 0 : 1 + Math.floor((this.heightCapM - g) / f + 1e-9);
+  }
+
+  /** Plate area that spreads the floor-area cap evenly over every floor under the height cap. */
+  plateBudget(): number {
+    const n = Math.min(this.floorsUnderCap(), MAX_FLOORS);
+    // just under an even share, so rounding in the plate geometry cannot push the last floor over the cap
+    return n > 0 && Number.isFinite(this.gfaCapM2) ? (this.gfaCapM2 / n) * (1 - 1e-4) : Infinity;
+  }
+
   private usable(p: MultiPoly): MultiPoly | null {
     const q = openingWidth(p, this.program.minPlateWidthM);
     return isEmpty(q, this.program.minPlateM2) ? null : q;
@@ -30,7 +43,8 @@ export class FloorStacker {
     for (let i = 0; i < MAX_FLOORS; i++) {
       const z1 = z + (i === 0 ? this.program.groundFloorM : this.program.floorToFloorM);
       if (z1 > this.heightCapM + 1e-9) break;
-      const raw = generator.plate(i, this.envelope.slice(z1), below, ctx);
+      const slice = this.envelope.slice(z1);
+      const raw = generator.plate(i, ctx.buildable ? intersection(slice, ctx.buildable) : slice, below, ctx);
       if (!raw) break;
       const plate = this.usable(raw);
       if (!plate) break;

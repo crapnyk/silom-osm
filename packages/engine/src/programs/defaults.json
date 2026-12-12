@@ -17,7 +17,8 @@
       "parkingM2PerSpace": 30,
       "basementCoverage": 0.8,
       "maxBasementLevels": 3,
-      "plantableShare": 0.6
+      "drivewayWidthM": 6,
+      "minGardenWidthM": 2
     },
     "tweaks": [
       {
@@ -76,14 +77,13 @@
         "help": "Gross area per car space: the bay plus its share of aisles and ramps. Efficient layouts reach about 25 m², awkward plots 35 m² or more."
       },
       {
-        "field": "plantableShare",
-        "label": "Plantable open ground",
-        "unit": "%",
-        "min": 0.3,
-        "max": 0.9,
-        "step": 0.05,
-        "percent": true,
-        "help": "Share of the open ground that can be planted. The rest is driveways, drop-off and fire-engine access."
+        "field": "minGardenWidthM",
+        "label": "Narrowest garden strip",
+        "unit": "m",
+        "min": 1,
+        "max": 6,
+        "step": 0.5,
+        "help": "Ground strips narrower than this count as paving, not garden. Wider means more usable gardens but less green area counted."
       }
     ]
   },
@@ -105,7 +105,8 @@
       "parkingM2PerSpace": 30,
       "basementCoverage": 0.8,
       "maxBasementLevels": 3,
-      "plantableShare": 0.6
+      "drivewayWidthM": 6,
+      "minGardenWidthM": 2
     },
     "tweaks": [
       {
@@ -183,7 +184,8 @@
       "parkingM2PerSpace": 30,
       "basementCoverage": 0.8,
       "maxBasementLevels": 3,
-      "plantableShare": 0.6
+      "drivewayWidthM": 6,
+      "minGardenWidthM": 2
     },
     "tweaks": [
       {

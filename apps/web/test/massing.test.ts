@@ -57,13 +57,21 @@ describe('3D massing', () => {
 });
 
 describe('3D scene of one option', () => {
-  it('draws the option inside its own height class envelope, or the option alone', async () => {
+  it('draws the option inside its own height class envelope, or the option and its site plan alone', async () => {
     const { massingScene } = await import('../src/map/massing');
     const scheme = result.schemes[0];
     const both = massingScene(result, scheme.id, true).features.map((f) => f.properties!.kind);
     expect(both.filter((k) => k === 'floor')).toHaveLength(scheme.floors.length);
     expect(both).toContain('envelope');
     const alone = massingScene(result, scheme.id, false).features.map((f) => f.properties!.kind);
-    expect(new Set(alone)).toEqual(new Set(['floor']));
+    expect(new Set(alone)).toEqual(new Set(['floor', 'site']));
+  });
+
+  it('lays the site plan on the ground, without the building zone (the massing shows it)', async () => {
+    const { massingScene } = await import('../src/map/massing');
+    const scheme = result.schemes[0];
+    const zones = massingScene(result, scheme.id, false).features.filter((f) => f.properties!.kind === 'site').map((f) => f.properties!.zone);
+    expect(zones).toContain('garden');
+    expect(zones).not.toContain('building');
   });
 });

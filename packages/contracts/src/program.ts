@@ -16,7 +16,8 @@ export const Program = z.object({
   parkingM2PerSpace: z.number().positive(), // gross parking area per car: bay plus its share of aisles and ramps
   basementCoverage: z.number().gt(0).max(1), // share of the plot a basement parking level covers
   maxBasementLevels: z.number().int().min(0), // basement parking levels the design accepts
-  plantableShare: z.number().min(0).max(1), // share of open ground that can be planted (the rest is driveways, drop-off, fire access)
+  drivewayWidthM: z.number().positive(), // two-way driveway from the road to the building
+  minGardenWidthM: z.number().positive(), // narrower strips of ground count as hardscape, not garden
 });
 export type Program = z.infer<typeof Program>;
 

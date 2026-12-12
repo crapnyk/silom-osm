@@ -38,6 +38,18 @@ export const CheckRow = z.object({
 export const Floor = z.object({ level: z.number(), z0: z.number(), z1: z.number(), areaM2: z.number(), polys: Polys });
 export const GeneratorRef = z.object({ id: z.string(), version: z.string() });
 
+/** Ground-level zones of an option's site plan: a first test fit, not a design. */
+export const SiteZoneKind = z.enum(['building', 'fire-lane', 'driveway', 'garden', 'hardscape']);
+export type SiteZoneKind = z.infer<typeof SiteZoneKind>;
+export const SiteZone = z.object({ kind: SiteZoneKind, areaM2: z.number(), polys: Polys });
+export const SitePlan = z.object({
+  zones: z.array(SiteZone),
+  gardenM2: z.number(), // plantable ground left after building, fire lane, driveway and slivers
+  minClearanceM: z.number(), // smallest distance from the building to the plot boundary
+});
+export type SiteZone = z.infer<typeof SiteZone>;
+export type SitePlan = z.infer<typeof SitePlan>;
+
 /** One design option: a form drawn under one regime. */
 export const Scheme = z.object({
   id: z.string(), // `${regime}-${generator id}`, stable across runs
@@ -55,6 +67,7 @@ export const Scheme = z.object({
   typicalFloorM2: z.number(), // the most common upper-floor plate
   sellableM2: z.number(),
   units: z.number().nullable(),
+  site: SitePlan,
   checks: z.array(CheckRow),
   pass: z.boolean(),
 });

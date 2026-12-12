@@ -20,6 +20,10 @@ export interface HeightCap { ruleId: string; heightM: number }
 export interface OpenSpaceNeed { ruleId: string; needM2(floorAreaM2: number, highrise: boolean): number }
 /** A distance the building keeps from a plot edge at height z. */
 export interface EnvelopeLimit { ruleId: string; distance(edge: EdgeFacts, z: number): number; steps: number[]; shapesTop: boolean }
+/** Garden (planted ground) an option needs, given its floor area. Met on the option's site plan. */
+export interface GardenNeed { ruleId: string; needM2(floorAreaM2: number): number }
+/** Ground that must stay clear of building, as a band this wide inside every plot edge (e.g. a fire lane). */
+export interface GroundReserve { ruleId: string; label: string; widthM: number; scope: RegimeScope }
 /** A value that defines a building class (e.g. the high-rise height). */
 export interface ClassBoundary { ruleId: string; defines: BuildingClass; value: number }
 
@@ -30,6 +34,8 @@ export class ConstraintSet {
   readonly openSpace: OpenSpaceNeed[] = [];
   readonly envelope: EnvelopeLimit[] = [];
   readonly classes: ClassBoundary[] = [];
+  readonly groundReserves: GroundReserve[] = [];
+  readonly gardenNeeds: GardenNeed[] = [];
 
   addGate(g: Gate) { this.gates.push(g); }
   addFloorAreaLimit(l: FloorAreaLimit) { this.floorAreaLimits.push(l); }
@@ -37,6 +43,18 @@ export class ConstraintSet {
   addOpenSpace(n: OpenSpaceNeed) { this.openSpace.push(n); }
   addEnvelopeLimit(e: EnvelopeLimit) { this.envelope.push(e); }
   addClassBoundary(b: ClassBoundary) { this.classes.push(b); }
+  addGroundReserve(r: GroundReserve) { this.groundReserves.push(r); }
+  addGardenNeed(n: GardenNeed) { this.gardenNeeds.push(n); }
+
+  /** The largest garden any rule asks for at this floor area, or 0. */
+  gardenNeedM2(floorAreaM2: number): number {
+    return Math.max(0, ...this.gardenNeeds.map((n) => n.needM2(floorAreaM2)));
+  }
+
+  /** The widest ground reserve for a regime, or 0. */
+  groundReserveM(regime: Exclude<RegimeScope, 'all'>): number {
+    return Math.max(0, ...this.inScope(this.groundReserves, regime).map((r) => r.widthM));
+  }
 
   classBoundary(defines: BuildingClass): ClassBoundary | undefined {
     return this.classes.find((c) => c.defines === defines);

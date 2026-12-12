@@ -41,6 +41,9 @@ export const SetbackRule = RuleBase.extend({
 export const SkyplaneRule = RuleBase.extend({ kind: z.literal('skyplane'), ratio: num.positive() });
 export const AccessRule = RuleBase.extend({ kind: z.literal('access'), tiers: z.array(AccessTier).min(1) });
 
+/** A clear lane for fire engines around the building, kept free of building on the ground. */
+export const FireLaneRule = RuleBase.extend({ kind: z.literal('fire-lane'), width: num.positive() });
+
 /** One car space for every `every` m² of floor area, or for every `every` units (only units of at least minUnitM2). */
 export const ParkingBasis = z.object({ per: z.enum(['floorArea', 'unit']), every: num.positive(), minUnitM2: num.positive().optional() });
 export type ParkingBasis = z.infer<typeof ParkingBasis>;
@@ -60,6 +63,7 @@ export type SetbackRule = z.infer<typeof SetbackRule>;
 export type SkyplaneRule = z.infer<typeof SkyplaneRule>;
 export type AccessRule = z.infer<typeof AccessRule>;
 export type ParkingRule = z.infer<typeof ParkingRule>;
+export type FireLaneRule = z.infer<typeof FireLaneRule>;
 export type GreenAreaRule = z.infer<typeof GreenAreaRule>;
 
 /** Every kind this version of the contracts defines, for pack validation in CI. */
@@ -73,5 +77,6 @@ export const RULE_KIND_SCHEMAS = {
   skyplane: SkyplaneRule,
   access: AccessRule,
   parking: ParkingRule,
+  'fire-lane': FireLaneRule,
   'green-area': GreenAreaRule,
 } as const;

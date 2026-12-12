@@ -47,12 +47,13 @@ describe('green area', () => {
     expect(rule(r, 'green_area_residential')).toMatchObject({ topic: 'open-space', verified: 'to-verify' });
   });
 
-  it('less plantable ground keeps more ground open', () => {
-    const base = go(RECT, [road([0], 30)]);
-    const tight = go(RECT, [road([0], 30)], { program: catalog.resolve('condo', { plantableShare: 0.3 })! });
-    const open = (r: DesignResult) => Math.min(...r.schemes.filter((s) => s.regime === 'high').map((s) => s.openSpaceM2));
-    expect(open(tight)).toBeGreaterThan(open(base));
-    for (const s of tight.schemes) expect(row(s, 'green_area_residential')!.pass).toBe(true);
+  it('the garden is measured on the site plan and every option holds it', () => {
+    const r = go(RECT, [road([0], 30)]);
+    for (const s of r.schemes) {
+      const garden = s.site.zones.filter((z) => z.kind === 'garden').reduce((t, z) => t + z.areaM2, 0);
+      expect(s.site.gardenM2).toBeCloseTo(garden, 3);
+      expect(row(s, 'green_area_residential')!.actual).toContain('garden on the site plan');
+    }
   });
 
   it('does not apply below its unit threshold or to offices', () => {

@@ -2,7 +2,7 @@
 // Rule kinds and design forms are plugins passed in, so neither is hardcoded here.
 import type { DesignError, DesignResult, Regime, RegimeId, Scheme } from '@massing/contracts';
 import type { ClassBoundary } from '@massing/rules';
-import { toRaiNganWah } from '@massing/geometry';
+import { offset, toRaiNganWah } from '@massing/geometry';
 import { createDefaultRegistry, RuleKindRegistry, unitCount } from '@massing/rules';
 import { SchemeChecker } from './checks/scheme-checker';
 import { CompiledRules, RuleCompiler } from './compile/rule-compiler';
@@ -11,8 +11,10 @@ import type { EngineInput } from './input';
 import { Plot } from './plot/plot';
 import { RegimePlanner, selectRegime } from './regimes/regime-planner';
 import { buildRuleTable } from './report/rule-table';
+import { SitePlanner } from './site/site-planner';
 import { FloorStacker, type Stack } from './schemes/floor-stacker';
 import { createDefaultGenerators, type SchemeGenerator } from './schemes';
+import type { GeneratorContext } from './schemes/generator';
 import { ENGINE_VERSION } from './version';
 
 interface Prepared { plot: Plot; compiled: CompiledRules; highrise: ClassBoundary; planner: RegimePlanner }
@@ -36,6 +38,11 @@ function typicalPlate(stack: Stack): number {
   for (const f of upper) counts.set(Math.round(f.a), (counts.get(Math.round(f.a)) ?? 0) + 1);
   return [...counts].reduce((m, x) => (x[1] > m[1] ? x : m))[0];
 }
+
+/** Rounds of shrinking a footprint to make room for the required garden, and the smallest step per round. */
+const SITE_FIT_ROUNDS = 12;
+const SITE_FIT_MIN_STEP = 0.04;
+const SITE_FIT_HALVINGS = 4;
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -90,6 +97,7 @@ export class DesignEngine {
     // Options: every form that suits each eligible regime, the selected regime first.
     const selected = plan.selected;
     const checker = new SchemeChecker(plot, compiled, envelope, highrise.value, program);
+    const site = new SitePlanner(plot, program);
     const ordered = plan.regimes.filter((r) => r.eligible).sort((a, b) => Number(b.id === selected?.id) - Number(a.id === selected?.id));
     const schemes: Scheme[] = ordered.flatMap((regime) => {
       const high = regime.id === 'high';
@@ -97,9 +105,13 @@ export class DesignEngine {
       const coverMax = Math.max(0, plot.areaM2 - Math.max(0, ...needs));
       const heightCap = Math.min(plan.heightLimit(regime.id), input.maxHeightM ?? Infinity);
       const stacker = new FloorStacker(envelope, program, heightCap, regime.gfaCapM2);
+      // ground the rules keep clear (a fire lane) is kept clear on every floor, so options comply by construction
+      const reserveM = c.groundReserveM(regime.id);
+      const buildable = reserveM > 0 ? offset(plot.polygon, -reserveM) : null;
+      const ctx = { program, coverMax, plateBudgetM2: high ? Infinity : stacker.plateBudget(), highRegime: high, buildable };
       return this.generators
         .filter((gen) => !gen.regimes || gen.regimes.includes(regime.id))
-        .map((gen) => this.scheme(gen, regime, stacker.stack(gen, { program, coverMax, highRegime: high }), checker, plot, program));
+        .map((gen) => this.scheme(gen, regime, this.fitSite(gen, stacker, ctx, site, reserveM, c), checker, site, reserveM, plot, program));
     });
     const best = schemes.filter((s) => s.pass).reduce<Scheme | null>((m, s) => (!m || s.gfaM2 > m.gfaM2 ? s : m), null);
 
@@ -112,11 +124,33 @@ export class DesignEngine {
     };
   }
 
+  /** Stacks a form, then shrinks its footprint until the site plan holds the garden the rules ask for. When a
+   * shrink leaves no usable floor (thin plates on an odd plot), it tries half the step; it never trades a stack for none. */
+  private fitSite(gen: SchemeGenerator, stacker: FloorStacker, ctx: GeneratorContext, site: SitePlanner, reserveM: number, c: CompiledRules['constraints']): Stack {
+    let stack = stacker.stack(gen, ctx);
+    for (let i = 0; i < SITE_FIT_ROUNDS && c.gardenNeeds.length && stack.floors.length; i++) {
+      const shortfall = c.gardenNeedM2(stack.gfaM2) - site.plan(stack.floors[0].mp, reserveM).gardenM2;
+      if (shortfall <= 1e-6) break;
+      // freeing ground also moves the fire lane, so step by at least a few percent of the footprint
+      const foot = stack.floors[0].a;
+      let step = Math.max(shortfall, foot * SITE_FIT_MIN_STEP);
+      let next: Stack | null = null;
+      for (let k = 0; k < SITE_FIT_HALVINGS && !next; k++, step /= 2) {
+        const tried = stacker.stack(gen, { ...ctx, coverMax: Math.max(0, foot - step) });
+        if (tried.floors.length) next = tried;
+      }
+      if (!next) break;
+      stack = next;
+    }
+    return stack;
+  }
+
   /** One option: a stack of floors with its figures and checklist. */
-  private scheme(gen: SchemeGenerator, regime: Regime, stack: Stack, checker: SchemeChecker, plot: Plot, program: EngineInput['program']): Scheme {
+  private scheme(gen: SchemeGenerator, regime: Regime, stack: Stack, checker: SchemeChecker, site: SitePlanner, reserveM: number, plot: Plot, program: EngineInput['program']): Scheme {
     const foot = stack.floors.length ? stack.floors[0].a : 0;
     const sellable = stack.gfaM2 * program.efficiency;
-    const checks = checker.check(stack, regime.id !== 'high');
+    const ground = site.plan(stack.floors[0]?.mp ?? [], reserveM);
+    const checks = checker.check(stack, regime.id !== 'high', ground);
     const { name, summary } = gen.label(regime.id);
     return {
       id: `${regime.id}-${gen.id}`, regime: regime.id, name, summary, generator: { id: gen.id, version: gen.version },
@@ -124,7 +158,11 @@ export class DesignEngine {
       gfaM2: stack.gfaM2, heightM: stack.heightM, footprintM2: foot, openSpaceM2: plot.areaM2 - foot,
       openSpaceRatio: plot.areaM2 ? (plot.areaM2 - foot) / plot.areaM2 : 0, far: plot.areaM2 ? stack.gfaM2 / plot.areaM2 : 0,
       typicalFloorM2: typicalPlate(stack), sellableM2: sellable,
-      units: unitCount(stack.gfaM2, program), checks, pass: checks.every((x) => x.pass || x.advisory),
+      units: unitCount(stack.gfaM2, program),
+      site: {
+        zones: ground.zones.map((z) => ({ kind: z.kind, areaM2: z.areaM2, polys: plot.toLonLat(z.mp) })),
+        gardenM2: ground.gardenM2, minClearanceM: Number.isFinite(ground.minClearanceM) ? ground.minClearanceM : 0,
+      }, checks, pass: checks.every((x) => x.pass || x.advisory),
     };
   }
 }
