@@ -1,25 +1,36 @@
-// Every option on one chart: height across, floor area up, one dot per option coloured by form. The line joins
+// Every option on one chart: height across, floor area up, one mark per option coloured by the kind of building
+// (diamonds for library shapes). The line joins
 // the options with the most floor area for their height (the engine marks them); the others are faded.
 // Click a dot to pick that option. Presentation only: every figure is the engine's.
 import { useMemo, useState } from 'react';
 import type { Scheme } from '@massing/contracts';
 import { cn } from '../ui';
-import { seriesOf } from './form-series';
+import { isLibraryShape, seriesOf } from './form-series';
 
 const W = 400, H = 220;
 const M = { top: 24, right: 12, bottom: 30, left: 46 };
 const PW = W - M.left - M.right, PH = H - M.top - M.bottom;
 
-/** About four round tick values from 0 to max. */
+/** Round tick values from 0 to at least max: the smallest round step that covers it in at most five intervals, so
+ * the last tick is the axis end, every mark sits inside, and little space is left over. */
 function ticks(max: number): number[] {
-  const raw = max / 4;
-  const mag = 10 ** Math.floor(Math.log10(raw || 1));
-  const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw) ?? raw;
-  return Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
+  const mag = 10 ** Math.floor(Math.log10(max / 5 || 1));
+  const step = [1, 2, 2.5, 5, 10, 20].map((k) => k * mag).find((st) => Math.ceil(max / st - 1e-9) <= 5) ?? max;
+  return Array.from({ length: Math.ceil(max / step - 1e-9) + 1 }, (_, i) => i * step);
 }
 
 const kilo = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })}k` : String(Math.round(v)));
 const n = (v: number) => Math.round(v).toLocaleString();
+
+/** One option's mark: a circle for a general form, a diamond for a library shape, both about 10 px across. */
+function Mark({ cx, cy, s, opacity }: { cx: number; cy: number; s: Scheme; opacity: number }) {
+  const fill = seriesOf(s.generator).color;
+  if (isLibraryShape(s.generator)) {
+    const r = 6;
+    return <path d={`M${cx},${cy - r}L${cx + r},${cy}L${cx},${cy + r}L${cx - r},${cy}Z`} fill={fill} stroke="#fff" strokeWidth={2} strokeLinejoin="round" opacity={opacity} />;
+  }
+  return <circle cx={cx} cy={cy} r={5} fill={fill} stroke="#fff" strokeWidth={2} opacity={opacity} />;
+}
 
 interface OptionsChartProps { schemes: Scheme[]; activeId: string | null; onSelect: (id: string) => void }
 
@@ -34,14 +45,16 @@ export function OptionsChart({ schemes, activeId, onSelect }: OptionsChartProps)
   const x = (h: number) => M.left + (h / xMax) * PW;
   const y = (a: number) => M.top + PH - (a / yMax) * PH;
   const frontier = shown.filter((s) => s.tradeOff).sort((a, b) => a.heightM - b.heightM);
-  const forms = [...new Set(shown.map((s) => s.generator.id))];
+  const families = [...new Set(shown.map((s) => seriesOf(s.generator)))];
+  const anyShapes = shown.some((s) => isLibraryShape(s.generator));
 
   return (
     <figure className="grid gap-2">
       <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-600">
-        {forms.map((id) => (
-          <span key={id} className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-full" style={{ background: seriesOf(id).color }} />{seriesOf(id).label}</span>
+        {families.map((f) => (
+          <span key={f.label} className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-full" style={{ background: f.color }} />{f.label}</span>
         ))}
+        {anyShapes && <span className="inline-flex items-center gap-1.5"><i className="size-2 rotate-45 bg-zinc-500" />Distinct shape</span>}
         <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-zinc-700" />Most floor area for its height</span>
       </figcaption>
       <div className="relative">
@@ -68,8 +81,7 @@ export function OptionsChart({ schemes, activeId, onSelect }: OptionsChartProps)
               <g key={s.id} className="cursor-pointer" onClick={() => onSelect(s.id)}
                 onMouseEnter={() => setHover(s)} onMouseLeave={() => setHover((h) => (h?.id === s.id ? null : h))}>
                 {active && <circle cx={x(s.heightM)} cy={y(s.gfaM2)} r={9} fill="none" stroke="#0b0b0c" strokeWidth={2} />}
-                <circle cx={x(s.heightM)} cy={y(s.gfaM2)} r={5} fill={seriesOf(s.generator.id).color} stroke="#fff" strokeWidth={2}
-                  opacity={s.tradeOff || active ? 1 : 0.35} />
+                <Mark cx={x(s.heightM)} cy={y(s.gfaM2)} s={s} opacity={s.tradeOff || active ? 1 : 0.35} />
                 <circle cx={x(s.heightM)} cy={y(s.gfaM2)} r={12} fill="transparent" />
               </g>
             );
@@ -82,7 +94,7 @@ export function OptionsChart({ schemes, activeId, onSelect }: OptionsChartProps)
               // above the dot, or below it when the dot is in the upper half, so the card never covers the legend
               transform: y(hover.gfaM2) < H / 2 ? 'translateY(14px)' : 'translateY(calc(-100% - 14px))',
             }}>
-            <div className="flex items-center gap-1.5 font-semibold text-zinc-900"><i className="size-2 rounded-full" style={{ background: seriesOf(hover.generator.id).color }} />{hover.name}</div>
+            <div className="flex items-center gap-1.5 font-semibold text-zinc-900"><i className="size-2 rounded-full" style={{ background: seriesOf(hover.generator).color }} />{hover.name}</div>
             {hover.variant.label && <div className="text-zinc-500">{hover.variant.label}</div>}
             <div className="mt-1 font-mono text-zinc-700">{hover.floors.length} floors · {hover.heightM.toFixed(1)} m · {n(hover.gfaM2)} m²</div>
             <div className="font-mono text-zinc-500">garden {n(hover.site.gardenM2)} m²{hover.units !== null ? ` · ≈ ${n(hover.units)} units` : ''}</div>

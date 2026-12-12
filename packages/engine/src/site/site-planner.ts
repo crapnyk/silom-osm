@@ -46,7 +46,7 @@ export class SitePlanner {
 
   /** A straight driveway from the middle of the longest edge on the widest road to the building. */
   private driveway(footprint: MultiPoly): MultiPoly {
-    const road = this.mainRoadEdge();
+    const road = this.plot.mainRoadEdge();
     if (!road || isEmpty(footprint)) return EMPTY;
     const len = segLength(road.a, road.b);
     const t: XY = [(road.b[0] - road.a[0]) / len, (road.b[1] - road.a[1]) / len];
@@ -61,12 +61,5 @@ export class SitePlanner {
     const at = (s: number, d: number): XY => [m[0] + t[0] * s + n[0] * d, m[1] + t[1] * s + n[1] * d];
     const rect: XY[] = [at(-w, 0), at(w, 0), at(w, depth), at(-w, depth)];
     return intersection([[signedArea(rect) > 0 ? rect : [...rect].reverse()]], this.plot.polygon);
-  }
-
-  private mainRoadEdge(): PlotEdge | null {
-    const roads = this.plot.edges.filter((e) => e.type === 'road');
-    if (!roads.length) return null;
-    const widest = Math.max(...roads.map((e) => e.width));
-    return roads.filter((e) => e.width === widest).reduce((m, e) => (segLength(e.a, e.b) > segLength(m.a, m.b) ? e : m));
   }
 }

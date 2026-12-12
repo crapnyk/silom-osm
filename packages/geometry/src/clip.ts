@@ -34,6 +34,7 @@ function boolOp(type: number, subj: MultiPoly, clip: MultiPoly): MultiPoly {
 
 export const difference = (a: MultiPoly, b: MultiPoly) => boolOp(ClipperLib.ClipType.ctDifference, a, b);
 export const intersection = (a: MultiPoly, b: MultiPoly) => boolOp(ClipperLib.ClipType.ctIntersection, a, b);
+export const union = (a: MultiPoly, b: MultiPoly = []) => boolOp(ClipperLib.ClipType.ctUnion, a, b);
 
 export function area(mp: MultiPoly): number {
   let s = 0;

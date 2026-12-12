@@ -4,6 +4,7 @@ import type { GeneratorContext, SchemeGenerator } from './generator';
 /** A single tower from the ground up: the smallest footprint, so the most open ground. High-rise only. */
 export class SlimTowerGenerator implements SchemeGenerator {
   readonly id = 'slim-tower';
+  readonly family = 'tower' as const;
   readonly version = '1.1.0';
   readonly regimes = ['high'] as const;
 

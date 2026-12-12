@@ -35,8 +35,13 @@ export const CheckRow = z.object({
   rule: z.string(), check: z.string(), actual: z.string(), limit: z.string(), pass: z.boolean(), source: z.string(),
   advisory: z.boolean().optional(), // tests a design assumption, not the law: shown for review, does not fail the option
 });
-export const Floor = z.object({ level: z.number(), z0: z.number(), z1: z.number(), areaM2: z.number(), polys: Polys });
-export const GeneratorRef = z.object({ id: z.string(), version: z.string() });
+/** polys is null when the floor is the same as the one below it (tower floors repeat), to keep results small. */
+export const Floor = z.object({ level: z.number(), z0: z.number(), z1: z.number(), areaM2: z.number(), polys: Polys.nullable() });
+/** The kinds of building a form makes, for grouping forms in charts and lists. */
+export const FormFamily = z.enum(['podium', 'tower', 'block']);
+export type FormFamily = z.infer<typeof FormFamily>;
+/** shape: the footprint library entry the form was made from, when it was. */
+export const GeneratorRef = z.object({ id: z.string(), version: z.string(), family: FormFamily.optional(), shape: z.string().optional() });
 
 /** Ground-level zones of an option's site plan: a first test fit, not a design. */
 export const SiteZoneKind = z.enum(['building', 'fire-lane', 'driveway', 'garden', 'hardscape']);
@@ -72,6 +77,7 @@ export const Scheme = z.object({
     label: z.string(), // the design choices that make this option, in words
     params: z.record(z.string(), z.number()), // program values the engine varied
     heightShare: z.number(), // share of the regime's height range this option was capped at
+    placement: z.enum(['centre', 'front', 'back', 'corner']).optional(), // where a placed shape sits on the plot
     base: z.boolean(), // the form with the building type's own values at full height
   }),
   tradeOff: z.boolean(), // the most floor area for its height: no passing option as low or lower has more

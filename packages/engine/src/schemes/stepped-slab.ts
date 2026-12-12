@@ -5,6 +5,7 @@ import type { GeneratorContext, SchemeGenerator } from './generator';
 /** One slab covering part of the buildable area, stepping back wherever the envelope does. */
 export class SteppedSlabGenerator implements SchemeGenerator {
   readonly id = 'stepped-slab';
+  readonly family = 'block' as const;
   readonly version = '1.2.0';
 
   label(_regime: RegimeId) {

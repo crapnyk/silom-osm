@@ -4,6 +4,7 @@ import type { Program, RegimeId } from '@massing/contracts';
 import { z } from 'zod';
 import data from './variants.json';
 import type { SchemeGenerator } from './generator';
+import type { Placement } from '../shapes/shape-fitter';
 
 export type VariedField = 'towerPlateM2' | 'podiumFloors' | 'slabCoverage';
 
@@ -13,7 +14,10 @@ const VariantData = z.object({
 });
 
 /** One combination: program overrides and a share of the regime's height range. */
-export interface Variant { params: Partial<Pick<Program, VariedField>>; heightShare: number; base: boolean }
+export interface Variant { params: Partial<Pick<Program, VariedField>>; heightShare: number; base: boolean; placement?: Placement }
+
+/** How a position on the plot reads in an option's label. */
+const PLACED: Record<Placement, string> = { centre: '', front: 'at the street front', back: 'at the back of the plot', corner: 'in a corner' };
 
 /** How a varied value reads in an option's label. */
 const LABEL: Record<VariedField, (v: number) => string> = {
@@ -41,11 +45,17 @@ export class VariantSpace {
       combos = combos.flatMap((c) => values.map((v) => ({ ...c, [f]: v })));
     }
     const isBase = (c: Variant['params']) => fields.every((f) => c[f] === program[f]);
-    const all = combos.flatMap((params) => this.heightShares.map((heightShare) => ({ params, heightShare, base: isBase(params) && heightShare === 1 })));
+    const heights = gen.fullHeightOnly ? [1] : this.heightShares;
+    const all: Variant[] = combos.flatMap((params) => heights.map((heightShare) => ({ params, heightShare, base: isBase(params) && heightShare === 1 })));
+    // other positions on the plot, at the form's own size: the first placement is the default, so it carries the rest
+    const [, ...moved] = gen.placements?.(regime) ?? [];
+    for (const placement of moved) for (const heightShare of heights) all.push({ params: {}, heightShare, base: false, placement });
     return all.sort((a, b) => Number(b.base) - Number(a.base));
   }
 
   label(v: Variant): string {
-    return (Object.entries(v.params) as [VariedField, number][]).map(([f, x]) => LABEL[f](x)).join(' · ');
+    const parts = (Object.entries(v.params) as [VariedField, number][]).map(([f, x]) => LABEL[f](x));
+    if (v.placement && PLACED[v.placement]) parts.push(PLACED[v.placement]);
+    return parts.join(' · ');
   }
 }

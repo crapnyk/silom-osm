@@ -2,7 +2,7 @@
 // Rule kinds and design forms are plugins passed in, so neither is hardcoded here.
 import type { DesignError, DesignResult, Regime, RegimeId, Scheme } from '@massing/contracts';
 import type { ClassBoundary } from '@massing/rules';
-import { offset, toRaiNganWah } from '@massing/geometry';
+import { area, difference, type MultiPoly, offset, toRaiNganWah } from '@massing/geometry';
 import { createDefaultRegistry, RuleKindRegistry, unitCount } from '@massing/rules';
 import { SchemeChecker } from './checks/scheme-checker';
 import { CompiledRules, RuleCompiler } from './compile/rule-compiler';
@@ -19,6 +19,8 @@ import type { GeneratorContext } from './schemes/generator';
 import { type Variant, VariantSpace } from './schemes/variant-space';
 import { markTradeOffs, uniqueOptions } from './schemes/option-set';
 import { ENGINE_VERSION } from './version';
+import { siteFrame } from './shapes/site-frame';
+import type { Placement } from './shapes/shape-fitter';
 
 interface Prepared { plot: Plot; compiled: CompiledRules; highrise: ClassBoundary; planner: RegimePlanner }
 
@@ -48,7 +50,10 @@ const SITE_FIT_MIN_STEP = 0.04;
 const SITE_FIT_HALVINGS = 4;
 
 /** A stable id suffix for a variant, e.g. "towerPlateM2-900_podiumFloors-4_h65". */
-const variantKey = (v: Variant) => [...Object.entries(v.params).map(([k, x]) => `${k}-${x}`), `h${Math.round(v.heightShare * 100)}`].join('_');
+const variantKey = (v: Variant) => [...Object.entries(v.params).map(([k, x]) => `${k}-${x}`), ...(v.placement ? [v.placement] : []), `h${Math.round(v.heightShare * 100)}`].join('_');
+
+/** Ground floors that differ by less than this (area in one and not the other) are the same footprint. */
+const SAME_GROUND_M2 = 1;
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -105,6 +110,9 @@ export class DesignEngine {
     const selected = plan.selected;
     const checker = new SchemeChecker(plot, compiled, envelope, highrise.value, program);
     const site = new SitePlanner(plot, program);
+    const frame = siteFrame(plot);
+    const grounds = new Map<Scheme, MultiPoly>(); // each option's ground floor in the local frame, to tell shapes apart
+    const optional = new Set(this.generators.filter((g) => g.optional).map((g) => g.id));
     const ordered = plan.regimes.filter((r) => r.eligible).sort((a, b) => Number(b.id === selected?.id) - Number(a.id === selected?.id));
     const explored: Scheme[] = ordered.flatMap((regime) => {
       const high = regime.id === 'high';
@@ -116,9 +124,9 @@ export class DesignEngine {
       // ground the rules keep clear (a fire lane) is kept clear on every floor, so options comply by construction
       const reserveM = c.groundReserveM(regime.id);
       const slices = reserveM > 0 ? new ClippedSlices(envelope, offset(plot.polygon, -reserveM)) : envelope;
-      const fit = (gen: SchemeGenerator, vp: typeof program, capM: number) => {
+      const fit = (gen: SchemeGenerator, vp: typeof program, capM: number, placement?: Placement) => {
         const stacker = new FloorStacker(slices, vp, capM, regime.gfaCapM2);
-        const ctx = { program: vp, coverMax, plateBudgetM2: high ? Infinity : stacker.plateBudget(), highRegime: high };
+        const ctx = { program: vp, coverMax, plateBudgetM2: high ? Infinity : stacker.plateBudget(), highRegime: high, frame, placement };
         return this.fitSite(gen, stacker, ctx, site, reserveM, c);
       };
       return this.generators
@@ -132,16 +140,23 @@ export class DesignEngine {
             let stack: Stack;
             if (high) {
               // a share of the height this form actually reaches, above the high-rise threshold
-              const key = JSON.stringify(v.params);
+              const key = JSON.stringify([v.params, v.placement]);
               let full = fullHeight.get(key);
-              if (!full) { full = fit(gen, vp, heightCap); fullHeight.set(key, full); }
+              if (!full) { full = fit(gen, vp, heightCap, v.placement); fullHeight.set(key, full); }
               stack = truncateStack(full, floorM + v.heightShare * Math.max(0, full.heightM - floorM));
-            } else stack = fit(gen, vp, v.heightShare * heightCap);
-            return this.scheme(gen, regime, v, stack, checker, site, reserveM, plot, program);
+            } else stack = fit(gen, vp, v.heightShare * heightCap, v.placement);
+            const s = this.scheme(gen, regime, v, stack, checker, site, reserveM, plot, program);
+            grounds.set(s, stack.floors[0]?.mp ?? []);
+            return s;
           });
         });
     });
-    const schemes = markTradeOffs(uniqueOptions(explored));
+    const sameGround = (a: Scheme, b: Scheme) => {
+      const ga = grounds.get(a) ?? [], gb = grounds.get(b) ?? [];
+      return area(difference(ga, gb)) + area(difference(gb, ga)) < SAME_GROUND_M2;
+    };
+    const listed = explored.filter((s) => s.floors.length || !optional.has(s.generator.id));
+    const schemes = markTradeOffs(uniqueOptions(listed, sameGround));
     const best = schemes.filter((s) => s.pass).reduce<Scheme | null>((m, s) => (!m || s.gfaM2 > m.gfaM2 ? s : m), null);
 
     return {
@@ -182,8 +197,9 @@ export class DesignEngine {
     const checks = checker.check(stack, regime.id !== 'high', ground);
     const { name, summary } = gen.label(regime.id);
     return {
-      id: variant.base ? `${regime.id}-${gen.id}` : `${regime.id}-${gen.id}-${variantKey(variant)}`, regime: regime.id, name, summary, generator: { id: gen.id, version: gen.version },
-      floors: stack.floors.map((f) => ({ level: f.level, z0: f.z0, z1: f.z1, areaM2: f.a, polys: plot.toLonLat(f.mp) })),
+      id: variant.base ? `${regime.id}-${gen.id}` : `${regime.id}-${gen.id}-${variantKey(variant)}`, regime: regime.id, name, summary, generator: { id: gen.id, version: gen.version, ...(gen.family ? { family: gen.family } : {}), ...(gen.shape ? { shape: gen.shape } : {}) },
+      // a floor the stacker reused from the one below is sent as null: it is that floor
+      floors: stack.floors.map((f, i) => ({ level: f.level, z0: f.z0, z1: f.z1, areaM2: f.a, polys: i > 0 && f.mp === stack.floors[i - 1].mp ? null : plot.toLonLat(f.mp) })),
       gfaM2: stack.gfaM2, heightM: stack.heightM, footprintM2: foot, openSpaceM2: plot.areaM2 - foot,
       openSpaceRatio: plot.areaM2 ? (plot.areaM2 - foot) / plot.areaM2 : 0, far: plot.areaM2 ? stack.gfaM2 / plot.areaM2 : 0,
       typicalFloorM2: typicalPlate(stack), sellableM2: sellable,
@@ -192,7 +208,7 @@ export class DesignEngine {
         zones: ground.zones.map((z) => ({ kind: z.kind, areaM2: z.areaM2, polys: plot.toLonLat(z.mp) })),
         gardenM2: ground.gardenM2, minClearanceM: Number.isFinite(ground.minClearanceM) ? ground.minClearanceM : 0,
       },
-      variant: { label: this.variants.label(variant), params: { ...variant.params }, heightShare: variant.heightShare, base: variant.base },
+      variant: { label: this.variants.label(variant), params: { ...variant.params }, heightShare: variant.heightShare, base: variant.base, ...(variant.placement ? { placement: variant.placement } : {}) },
       tradeOff: false, checks, pass: checks.every((x) => x.pass || x.advisory),
     };
   }

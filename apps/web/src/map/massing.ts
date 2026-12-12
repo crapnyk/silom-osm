@@ -3,6 +3,7 @@
 import type { Feature, FeatureCollection, MultiPolygon } from 'geojson';
 import type { DesignResult } from '@massing/contracts';
 import { GROUND_ZONES, SITE_ZONE_STYLE } from './site-zones';
+import { drawnFloors } from '../results/floors';
 
 export type MassingView = 'envelope' | string; // 'envelope' or a scheme id
 export type MassingKind = 'envelope' | 'floor' | 'site';
@@ -29,7 +30,7 @@ export function massingGeoJson(result: DesignResult | null, view: MassingView): 
       }
     } else {
       const scheme = result.schemes.find((s) => s.id === view);
-      for (const floor of scheme?.floors ?? []) {
+      for (const floor of drawnFloors(scheme)) {
         features.push(slab(floor.polys, floor.z0, floor.z1, 'floor', `Floor ${floor.level}`));
       }
     }
@@ -46,7 +47,7 @@ export function massingScene(result: DesignResult | null, schemeId: string | nul
       const regime = result.regimes.find((r) => r.id === (scheme?.regime ?? result.selectedRegime));
       for (const band of regime?.envelope ?? []) features.push(slab(band.polys, band.z0, band.z1, 'envelope', `${band.z0.toFixed(1)}–${band.z1.toFixed(1)} m`));
     }
-    for (const floor of scheme?.floors ?? []) features.push(slab(floor.polys, floor.z0, floor.z1, 'floor', `Floor ${floor.level}`));
+    for (const floor of drawnFloors(scheme)) features.push(slab(floor.polys, floor.z0, floor.z1, 'floor', `Floor ${floor.level}`));
     // the option's site plan on the ground: garden, paving, driveway and fire lane
     for (const zone of scheme?.site.zones ?? []) {
       if (!GROUND_ZONES.includes(zone.kind)) continue;

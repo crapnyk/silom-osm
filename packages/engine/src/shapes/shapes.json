@@ -1,0 +1,17 @@
+{
+  "comment": "Footprint shapes the engine tries on every plot. Design assumptions, not law: wing depths keep every unit within daylight reach of a facade. 'tower' shapes are high-rise only and try several positions on the plot; 'block' shapes fill a share of the buildable ground.",
+  "shapes": [
+    { "id": "square-tower", "template": "rect", "role": "tower", "params": {}, "label": "Square tower", "summary": "A compact square tower: the shortest walk from the core to every unit." },
+    { "id": "round-tower", "template": "ellipse", "role": "tower", "params": {}, "label": "Round tower", "summary": "A circular tower: the least facade for its floor area, and views in every direction." },
+    { "id": "hex-tower", "template": "ngon", "role": "tower", "params": { "sides": 6 }, "label": "Hexagonal tower", "summary": "A six-sided tower: corner units on every face, close to the efficiency of a circle." },
+    { "id": "y-tower", "template": "Y", "role": "tower", "params": { "depthM": 12 }, "label": "Y-shaped tower", "summary": "Three wings around a central core: every unit gets light from two sides and views that do not face a neighbour." },
+    { "id": "cross-tower", "template": "plus", "role": "tower", "params": { "depthM": 14 }, "label": "Cross-shaped tower", "summary": "Four wings from a central core: more corner units and facade than a square tower of the same area." },
+    { "id": "twin-towers", "template": "twin", "role": "tower", "params": { "gapM": 12, "aspect": 1 }, "label": "Twin towers", "summary": "Two towers side by side with a gap between them: two addresses, light between the blocks, a phased build." },
+    { "id": "l-block", "template": "L", "role": "block", "params": { "depthM": 16 }, "label": "L-shaped block", "summary": "Two wings meeting at a corner, wrapping the street and opening a garden behind." },
+    { "id": "u-block", "template": "U", "role": "block", "params": { "depthM": 16, "armRatio": 0.7 }, "label": "U-shaped block", "summary": "Three wings around a garden that opens to one side." },
+    { "id": "t-block", "template": "T", "role": "block", "params": { "depthM": 16, "armRatio": 0.6 }, "label": "T-shaped block", "summary": "A bar along the street with a wing running back into the plot." },
+    { "id": "h-block", "template": "H", "role": "block", "params": { "depthM": 16, "armRatio": 0.8 }, "label": "H-shaped block", "summary": "Two parallel wings joined by a bridge: two half-courts, one at the front and one at the back." },
+    { "id": "courtyard-block", "template": "courtyard", "role": "block", "params": { "depthM": 16, "aspect": 1 }, "label": "Courtyard block", "summary": "A ring of building around a private courtyard: a quiet centre away from the street." },
+    { "id": "linear-bar", "template": "bar", "role": "block", "params": { "depthM": 18 }, "label": "Linear bar", "summary": "One long thin block: every unit runs from facade to facade, with through-ventilation." }
+  ]
+}

@@ -2,6 +2,7 @@
 // the typical upper floor, with the roads it faces. Drawing only: every zone and area is the engine's.
 import type { Frontage, LonLat, Scheme } from '@massing/contracts';
 import { GROUND_ZONES, SITE_ZONE_STYLE } from '../map/site-zones';
+import { drawnFloors } from './floors';
 
 type Polys = [number, number][][][];
 
@@ -24,7 +25,7 @@ const ringPath = (ring: [number, number][]) => `M${ring.map(([x, y]) => `${x.toF
 
 /** The upper floor whose area is the typical one, else the top floor. */
 function typicalFloor(scheme: Scheme) {
-  const upper = scheme.floors.slice(1);
+  const upper = drawnFloors(scheme).slice(1);
   return upper.find((f) => Math.round(f.areaM2) === Math.round(scheme.typicalFloorM2)) ?? upper[upper.length - 1] ?? null;
 }
 
@@ -36,7 +37,7 @@ export function PlanDrawing({ plot, frontages, scheme, detailed = false }: PlanD
   const [minX, maxX, minY, maxY] = [Math.min(...xs) - pad, Math.max(...xs) + pad, Math.min(...ys) - pad, Math.max(...ys) + pad];
   const w = maxX - minX, h = maxY - minY;
   const polysPath = (polys: Polys) => polys.map((poly) => poly.map((ring) => ringPath(ring.map((p) => at(p)))).join('')).join('');
-  const ground = scheme.floors[0];
+  const ground = drawnFloors(scheme)[0];
   const typical = typicalFloor(scheme);
   const stroke = Math.max(w, h) / (detailed ? 260 : 90);
   const bar = [10, 20, 50, 100].find((b) => b >= w / 6) ?? 100;

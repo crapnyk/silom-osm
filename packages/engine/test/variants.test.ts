@@ -14,7 +14,8 @@ describe('option variants', () => {
   });
 
   it('lists no two options that are the same building', () => {
-    const keys = r.schemes.map((s) => `${s.regime}|${Math.round(s.gfaM2)}|${s.heightM.toFixed(1)}|${Math.round(s.footprintM2)}`);
+    // within one form and position, equal figures mean the same building; across shapes they need not
+    const keys = r.schemes.map((s) => `${s.generator.id}|${s.variant.placement ?? ''}|${s.regime}|${Math.round(s.gfaM2)}|${s.heightM.toFixed(1)}|${Math.round(s.footprintM2)}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
 

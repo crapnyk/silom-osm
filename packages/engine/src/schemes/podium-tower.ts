@@ -5,6 +5,7 @@ import type { GeneratorContext, SchemeGenerator } from './generator';
 /** A podium filling the allowed footprint, then (high-rise only) a slimmer tower on top. Low-rise, it is a full block. */
 export class PodiumTowerGenerator implements SchemeGenerator {
   readonly id = 'podium-tower';
+  readonly family = 'podium' as const;
   readonly version = '1.3.0';
 
   label(regime: RegimeId) {

@@ -7,8 +7,9 @@ import type { GeneratorContext, SchemeGenerator } from './generator';
 
 /** Safety bound on the loop; height caps stop stacks long before this. */
 const MAX_FLOORS = 200;
-/** Plates whose areas differ by less than this, one cut from the other, are the same plate. */
-const SAME_PLATE_M2 = 0.01;
+/** Plates whose areas differ by less than this, one cut from the other, are the same plate. Rounding noise only:
+ * a sharp corner cut back a few centimetres removes far less than 0.01 m². */
+const SAME_PLATE_M2 = 1e-6;
 
 export interface StackedFloor { level: number; z0: number; z1: number; mp: MultiPoly; a: number }
 export interface Stack { floors: StackedFloor[]; gfaM2: number; heightM: number }

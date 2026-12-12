@@ -70,6 +70,14 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   lower. option-set.ts drops duplicate buildings (base options win) and marks tradeOff = most floor area for its height.
   Si Lom plot: 40 options, all pass, ~1 s engine; response ~1.4 MB (trim floor geometry if it grows). Web: OptionsChart
   (height vs floor area, colours in form-series.ts, validated all-pairs) and a best/all list switch.
+- 13 Dec footprint shapes: engine/src/shapes. shapes.json (data) lists 12 library shapes on templates.ts (bar, rect, L, U, T,
+  H, plus, Y, courtyard, ellipse, ngon, twin; each a union of convex parts). ShapeFitter finds the largest size up to the
+  target that fits the ground slice at the site's angles (geometry placements(): Minkowski-style sweep of convex parts)
+  and places it centre/front/back/corner (towers vary placement). ShapeGenerator per shape (optional: dropped where it does
+  not fit; fullHeightOnly). U and H do not nest (nested: false), so the fitter tests them at every size. Option dedupe
+  compares ground geometry, not just figures. Floor.polys is null when a floor repeats the one below; output lon/lat
+  rounded to 8 decimals. Web: chart colour = family (podium/tower/block, 3 hues max), diamond = library shape; Shapes list.
+  Si Lom: 85 options, all pass, ~1.2 s engine, ~1.6 MB. AT-12 (60-vertex) ~2.9 s (was ~1.2 s): profile before more shapes.
 - Current checks: 47 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production deployment has not been verified.
 

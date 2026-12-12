@@ -6,6 +6,7 @@ import { ArrowDownWideNarrow, Layers, Sparkles, TrendingUp, Trees } from 'lucide
 import { Badge, Card, Chip, ChipCount, cn, Segmented, Slider, Spinner } from '../ui';
 import { OptionsChart } from './OptionsChart';
 import { PlanDrawing } from './PlanDrawing';
+import { isLibraryShape } from './form-series';
 
 type OptionSort = 'floor-area' | 'height-low' | 'open-ground';
 const SORTS = [
@@ -13,7 +14,8 @@ const SORTS = [
   { value: 'height-low' as const, label: 'Lowest', icon: <Layers /> },
   { value: 'open-ground' as const, label: 'Open ground', icon: <Trees /> },
 ];
-type OptionScope = 'best' | 'all';
+/** best: the trade-offs; shapes: each library shape's own option, once; all: everything explored. */
+type OptionScope = 'best' | 'shapes' | 'all';
 
 const sortKey: Record<OptionSort, (s: Scheme) => number> = {
   'floor-area': (s) => -s.gfaM2,
@@ -35,6 +37,8 @@ interface OptionsPanelProps {
 }
 
 const n = (v: number) => Math.round(v).toLocaleString();
+/** A library shape at its own size and position: one card per shape. */
+const isShapeBase = (s: Scheme) => isLibraryShape(s.generator) && s.variant.base;
 
 function Figure({ value, unit }: { value: string; unit: string }) {
   return <span className="min-w-0"><span className="block text-[17px] font-extrabold tracking-[-0.03em] tabular-nums text-ink">{value}</span><span className="eyebrow text-[9.5px] text-zinc-500">{unit}</span></span>;
@@ -82,7 +86,7 @@ export function OptionsPanel({ result, plot, frontages, activeId, running, heigh
   const regimeName = new Map(result.regimes.map((r) => [r.id, r.name]));
   const inClass = result.schemes.filter((s) => regimes.includes(s.regime));
   const shown = inClass
-    .filter((s) => scope === 'all' || s.tradeOff || s.id === activeId || !s.pass)
+    .filter((s) => s.id === activeId || (scope === 'all' ? true : scope === 'shapes' ? isShapeBase(s) : s.tradeOff || !s.pass))
     .sort((a, b) => Number(b.pass) - Number(a.pass) || sortKey[sort](a) - sortKey[sort](b));
   const height = heightLimitM ?? ruleHeightM;
   const max = Math.floor(ruleHeightM), min = Math.ceil(minHeightM);
@@ -104,6 +108,7 @@ export function OptionsPanel({ result, plot, frontages, activeId, running, heigh
       <div className="grid gap-2.5">
         <Segmented label="Which options to list" value={scope} onChange={setScope} options={[
           { value: 'best', label: `Best for their height · ${inClass.filter((s) => s.tradeOff).length}` },
+          ...(inClass.some(isShapeBase) ? [{ value: 'shapes' as const, label: `Shapes · ${inClass.filter(isShapeBase).length}` }] : []),
           { value: 'all', label: `All · ${inClass.length}` },
         ]} />
         <div className="flex flex-wrap gap-1.5" aria-label="Height class">

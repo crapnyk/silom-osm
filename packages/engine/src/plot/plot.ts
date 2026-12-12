@@ -4,6 +4,8 @@ import { Frame, isSimple, makeFrame, MultiPoly, openRing, segLength, signedArea,
 import type { EdgeFacts, PlotFacts } from '@massing/rules';
 
 export const MIN_PLOT_M2 = 50;
+/** Decimal places of output coordinates in degrees: 8 is about 1 mm on the ground. */
+const OUTPUT_DECIMALS = 8;
 
 /** Plot edge i runs from vertex i to vertex i+1. */
 export interface PlotEdge extends EdgeFacts { a: XY; b: XY; frontage: number | null }
@@ -59,7 +61,18 @@ export class Plot {
     });
   }
 
+  /** The longest edge on the widest road: where the building is addressed from. Null without a road. */
+  mainRoadEdge(): PlotEdge | null {
+    const roads = this.edges.filter((e) => e.type === 'road');
+    if (!roads.length) return null;
+    const widest = Math.max(...roads.map((e) => e.width));
+    return roads.filter((e) => e.width === widest).reduce((m, e) => (segLength(e.a, e.b) > segLength(m.a, m.b) ? e : m));
+  }
+
+  /** Output geometry in lon/lat, rounded to OUTPUT_DECIMALS (about 1 mm): for drawing only, as every figure is measured in
+   * the local frame first. */
   toLonLat(mp: MultiPoly): LonLat[][][] {
-    return mp.map((poly) => poly.map((r) => r.map((p) => toLonLat(this.frame, p))));
+    const round = (x: number) => Number(x.toFixed(OUTPUT_DECIMALS));
+    return mp.map((poly) => poly.map((r) => r.map((p) => { const [lon, lat] = toLonLat(this.frame, p); return [round(lon), round(lat)] as LonLat; })));
   }
 }
