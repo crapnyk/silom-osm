@@ -78,6 +78,10 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   compares ground geometry, not just figures. Floor.polys is null when a floor repeats the one below; output lon/lat
   rounded to 8 decimals. Web: chart colour = family (podium/tower/block, 3 hues max), diamond = library shape; Shapes list.
   Si Lom: 85 options, all pass, ~1.2 s engine, ~1.6 MB. AT-12 (60-vertex) ~2.9 s (was ~1.2 s): profile before more shapes.
+- 13 Dec own footprint: DesignRequest.footprint (lon/lat) adds two per-request forms (schemes/custom-footprint.ts,
+  family `custom`): as drawn (the exact shape, rising until the envelope cuts into it; ground breaches kept for the
+  checklist) and fitted (cut to the envelope, shrunk for the garden). Web: FootprintCard on Options draws on the map
+  (dashed ink outline), stored in Tweaks; chart shows it as ink squares.
 - Current checks: 47 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production deployment has not been verified.
 

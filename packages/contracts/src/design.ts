@@ -20,6 +20,7 @@ export const DesignRequest = z.object({
   regime: z.union([RegimeId, z.literal('auto')]).optional(),
   program: Program.partial().optional(), // overrides of the building type's assumptions
   maxHeightM: z.number().positive().max(1000).optional(), // the designer's own ceiling, below what the rules allow
+  footprint: PlotOutline.optional(), // the designer's own ground-floor shape, tested as drawn and fitted to the rules
 }).superRefine((r, ctx) => {
   r.frontages.forEach((f, fi) => f.edges.forEach((e, ei) => {
     if (e >= r.plot.length) ctx.addIssue({ code: 'custom', path: ['frontages', fi, 'edges', ei], message: `edge ${e} does not exist on a plot with ${r.plot.length} edges` });
@@ -38,7 +39,7 @@ export const CheckRow = z.object({
 /** polys is null when the floor is the same as the one below it (tower floors repeat), to keep results small. */
 export const Floor = z.object({ level: z.number(), z0: z.number(), z1: z.number(), areaM2: z.number(), polys: Polys.nullable() });
 /** The kinds of building a form makes, for grouping forms in charts and lists. */
-export const FormFamily = z.enum(['podium', 'tower', 'block']);
+export const FormFamily = z.enum(['podium', 'tower', 'block', 'custom']); // custom: the designer's own footprint
 export type FormFamily = z.infer<typeof FormFamily>;
 /** shape: the footprint library entry the form was made from, when it was. */
 export const GeneratorRef = z.object({ id: z.string(), version: z.string(), family: FormFamily.optional(), shape: z.string().optional() });

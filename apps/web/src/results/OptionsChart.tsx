@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react';
 import type { Scheme } from '@massing/contracts';
 import { cn } from '../ui';
-import { isLibraryShape, seriesOf } from './form-series';
+import { FAMILY_SERIES, isCustom, isLibraryShape, seriesOf } from './form-series';
 
 const W = 400, H = 220;
 const M = { top: 24, right: 12, bottom: 30, left: 46 };
@@ -22,9 +22,10 @@ function ticks(max: number): number[] {
 const kilo = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })}k` : String(Math.round(v)));
 const n = (v: number) => Math.round(v).toLocaleString();
 
-/** One option's mark: a circle for a general form, a diamond for a library shape, both about 10 px across. */
+/** One option's mark: a circle for a general form, a diamond for a library shape, a square for your footprint. */
 function Mark({ cx, cy, s, opacity }: { cx: number; cy: number; s: Scheme; opacity: number }) {
   const fill = seriesOf(s.generator).color;
+  if (isCustom(s.generator)) return <rect x={cx - 5} y={cy - 5} width={10} height={10} rx={1.5} fill={fill} stroke="#fff" strokeWidth={2} opacity={opacity} />;
   if (isLibraryShape(s.generator)) {
     const r = 6;
     return <path d={`M${cx},${cy - r}L${cx + r},${cy}L${cx},${cy + r}L${cx - r},${cy}Z`} fill={fill} stroke="#fff" strokeWidth={2} strokeLinejoin="round" opacity={opacity} />;
@@ -52,7 +53,7 @@ export function OptionsChart({ schemes, activeId, onSelect }: OptionsChartProps)
     <figure className="grid gap-2">
       <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-600">
         {families.map((f) => (
-          <span key={f.label} className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-full" style={{ background: f.color }} />{f.label}</span>
+          <span key={f.label} className="inline-flex items-center gap-1.5"><i className={cn('size-2.5', f === FAMILY_SERIES.custom ? 'rounded-[2px]' : 'rounded-full')} style={{ background: f.color }} />{f.label}</span>
         ))}
         {anyShapes && <span className="inline-flex items-center gap-1.5"><i className="size-2 rotate-45 bg-zinc-500" />Distinct shape</span>}
         <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-zinc-700" />Most floor area for its height</span>
@@ -75,13 +76,13 @@ export function OptionsChart({ schemes, activeId, onSelect }: OptionsChartProps)
             <polyline points={frontier.map((s) => `${x(s.heightM)},${y(s.gfaM2)}`).join(' ')} fill="none" stroke="#3f3f46" strokeWidth={2} strokeLinejoin="round" />
           )}
           {/* faded options first, then trade-offs, then the active one on top */}
-          {[...shown].sort((a, b) => Number(a.tradeOff) - Number(b.tradeOff) || Number(a.id === activeId) - Number(b.id === activeId)).map((s) => {
+          {[...shown].sort((a, b) => Number(isCustom(a.generator)) - Number(isCustom(b.generator)) || Number(a.tradeOff) - Number(b.tradeOff) || Number(a.id === activeId) - Number(b.id === activeId)).map((s) => {
             const active = s.id === activeId;
             return (
               <g key={s.id} className="cursor-pointer" onClick={() => onSelect(s.id)}
                 onMouseEnter={() => setHover(s)} onMouseLeave={() => setHover((h) => (h?.id === s.id ? null : h))}>
                 {active && <circle cx={x(s.heightM)} cy={y(s.gfaM2)} r={9} fill="none" stroke="#0b0b0c" strokeWidth={2} />}
-                <Mark cx={x(s.heightM)} cy={y(s.gfaM2)} s={s} opacity={s.tradeOff || active ? 1 : 0.35} />
+                <Mark cx={x(s.heightM)} cy={y(s.gfaM2)} s={s} opacity={s.tradeOff || active || isCustom(s.generator) ? 1 : 0.35} />
                 <circle cx={x(s.heightM)} cy={y(s.gfaM2)} r={12} fill="transparent" />
               </g>
             );

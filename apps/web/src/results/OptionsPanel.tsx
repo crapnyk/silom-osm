@@ -6,7 +6,7 @@ import { ArrowDownWideNarrow, Layers, Sparkles, TrendingUp, Trees } from 'lucide
 import { Badge, Card, Chip, ChipCount, cn, Segmented, Slider, Spinner } from '../ui';
 import { OptionsChart } from './OptionsChart';
 import { PlanDrawing } from './PlanDrawing';
-import { isLibraryShape } from './form-series';
+import { isCustom, isLibraryShape } from './form-series';
 
 type OptionSort = 'floor-area' | 'height-low' | 'open-ground';
 const SORTS = [
@@ -86,7 +86,7 @@ export function OptionsPanel({ result, plot, frontages, activeId, running, heigh
   const regimeName = new Map(result.regimes.map((r) => [r.id, r.name]));
   const inClass = result.schemes.filter((s) => regimes.includes(s.regime));
   const shown = inClass
-    .filter((s) => s.id === activeId || (scope === 'all' ? true : scope === 'shapes' ? isShapeBase(s) : s.tradeOff || !s.pass))
+    .filter((s) => s.id === activeId || (scope === 'all' ? true : scope === 'shapes' ? isShapeBase(s) : s.tradeOff || !s.pass || isCustom(s.generator)))
     .sort((a, b) => Number(b.pass) - Number(a.pass) || sortKey[sort](a) - sortKey[sort](b));
   const height = heightLimitM ?? ruleHeightM;
   const max = Math.floor(ruleHeightM), min = Math.ceil(minHeightM);

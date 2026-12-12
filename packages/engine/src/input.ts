@@ -13,4 +13,5 @@ export interface EngineInput {
   disabled?: string[];
   regime?: RegimeId | 'auto';
   maxHeightM?: number; // the designer's own ceiling
+  footprint?: LonLat[]; // the designer's own ground-floor shape
 }

@@ -69,6 +69,11 @@ export class Plot {
     return roads.filter((e) => e.width === widest).reduce((m, e) => (segLength(e.a, e.b) > segLength(m.a, m.b) ? e : m));
   }
 
+  /** A lon/lat outline in this plot's local frame (metres). */
+  toLocalRing(outline: LonLat[]): XY[] {
+    return openRing(outline).map((p) => toLocal(this.frame, p));
+  }
+
   /** Output geometry in lon/lat, rounded to OUTPUT_DECIMALS (about 1 mm): for drawing only, as every figure is measured in
    * the local frame first. */
   toLonLat(mp: MultiPoly): LonLat[][][] {

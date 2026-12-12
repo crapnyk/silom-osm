@@ -2,6 +2,7 @@
 // screens and design runs. Journey: brief -> plot -> roads -> options -> details, one step at a time.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BBox, Frontage, LonLat } from '@massing/contracts';
+import type { FeatureCollection } from 'geojson';
 import { useCatalog } from './design/useCatalog';
 import { useDesignRun } from './design/useDesignRun';
 import { MassingLegend, PlotLegend } from './map/MapOverlays';
@@ -9,6 +10,7 @@ import { massingScene, plotBounds } from './map/massing';
 import { frontagesComplete } from './plot/FrontageEditor';
 import { OptionDetail } from './results/OptionDetail';
 import { OptionsPanel } from './results/OptionsPanel';
+import { FootprintCard } from './results/FootprintCard';
 import type { Tweaks } from './results/TweakPanel';
 import { applySiteFilter, DEFAULT_FILTER, type SiteFilter } from './sites/site-filter';
 import { coverageGeoJson, sitesGeoJson } from './sites/sites-layer';
@@ -25,6 +27,7 @@ const MapPanel = lazy(() => import('./map/MapPanel'));
 interface Plot { plot: LonLat[]; frontages: Frontage[] }
 
 const NO_TWEAKS: Tweaks = { program: {} };
+const NO_FEATURES: FeatureCollection = { type: 'FeatureCollection', features: [] }; // the map while a footprint is drawn
 const TWEAK_SETTLE_MS = 400;
 const STEP_INTRO: Record<StepId, { title: string; text: string }> = {
   1: { title: 'What do you want to build?', text: 'The building use sets floor heights, unit sizes and massing defaults.' },
@@ -45,6 +48,9 @@ export default function App() {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SiteFilter>(DEFAULT_FILTER);
   const [drawing, setDrawing] = useState(false);
+  const [drawTarget, setDrawTarget] = useState<'plot' | 'footprint'>('plot'); // what map clicks add corners to
+  const [footprintDraft, setFootprintDraft] = useState<LonLat[]>([]);
+  const focusFootprint = useRef(false); // select the footprint option once the run that tests it returns
   const [mapError, setMapError] = useState('');
   const [buildingType, setBuildingType] = useState('');
   const [viewBounds, setViewBounds] = useState<BBox | null>(null);
@@ -69,6 +75,15 @@ export default function App() {
   const active = result ? result.schemes.find((s) => s.id === optionId) ?? result.schemes.find((s) => s.id === result.recommended) ?? result.schemes[0] ?? null : null;
   const massing = useMemo(() => massingScene(result, active?.id ?? null, showEnvelope), [result, active, showEnvelope]);
 
+  // after testing a footprint, show it
+  useEffect(() => {
+    if (!result || !focusFootprint.current) return;
+    // the as-drawn option giving the most floor area, one within the rules first
+    const mine = result.schemes.filter((s) => s.generator.id === 'custom-as-drawn' && s.floors.length)
+      .sort((a, b) => Number(b.pass) - Number(a.pass) || b.gfaM2 - a.gfaM2)[0];
+    if (mine) { setOptionId(mine.id); focusFootprint.current = false; }
+  }, [result]);
+
   // default to the first building type the backend offers
   useEffect(() => {
     if (!buildingType && catalog.programs.length) setBuildingType(catalog.programs[0].buildingType);
@@ -83,7 +98,7 @@ export default function App() {
 
   const { start, clear, setError } = design;
   const run = useCallback((target: Plot, t: Tweaks) => {
-    void start({ ...target, buildingType, program: t.program, maxHeightM: t.maxHeightM });
+    void start({ ...target, buildingType, program: t.program, maxHeightM: t.maxHeightM, footprint: t.footprint });
   }, [start, buildingType]);
 
   const forgetResult = useCallback(() => { clear(); setDesigned(null); setTweaks(NO_TWEAKS); setOptionId(null); }, [clear]);
@@ -124,16 +139,22 @@ export default function App() {
     if (designed) tweakTimer.current = window.setTimeout(() => run(designed, next), TWEAK_SETTLE_MS);
   };
 
-  const resetPlot = () => { setDrawing(false); setPoints([]); setFrontages([]); setSiteId(null); forgetResult(); };
+  const resetPlot = () => { setDrawing(false); setDrawTarget('plot'); setFootprintDraft([]); setPoints([]); setFrontages([]); setSiteId(null); forgetResult(); };
 
   const ready = catalog.programs.length > 0;
-  const hasPlot = points.length >= 3 && !drawing;
+  const drawingPlot = drawing && drawTarget === 'plot', drawingFootprint = drawing && drawTarget === 'footprint';
+  const hasPlot = points.length >= 3 && !drawingPlot;
   const plotBuildable = !site || site.screen.grade === 'high-rise' || site.screen.grade === 'low-rise';
   const progress = { briefReady: ready && !!buildingType, plotReady: hasPlot && plotBuildable, hasResult: !!result && !!designed, hasOption: !!active };
   const furthest = furthestStep(progress);
   const canGenerate = progress.plotReady && frontages.length > 0 && frontagesComplete(frontages) && !design.running;
   const contextOn = catalog.health?.configured === true;
-  const addPoint = useCallback((p: LonLat) => { setPoints((c) => [...c, p]); clear(); }, [clear]);
+  const addPoint = useCallback((p: LonLat) => {
+    if (drawTarget === 'footprint') { setFootprintDraft((c) => [...c, p]); return; }
+    setPoints((c) => [...c, p]); clear();
+  }, [clear, drawTarget]);
+  const stopFootprint = () => { setDrawing(false); setDrawTarget('plot'); };
+  const footprintOnMap = drawingFootprint ? footprintDraft : step >= 4 ? tweaks.footprint ?? [] : [];
   const goTo = (s: StepId) => { if (s <= furthest) setStep(s); };
 
   const footer: Record<StepId, { next?: { label: string; onClick: () => void; disabled: boolean } }> = {
@@ -196,6 +217,15 @@ export default function App() {
               {step === 3 && <RoadsStep site={site} corners={points.length} frontages={frontages} disabled={design.running}
                 onChange={(next) => { setFrontages(next); forgetResult(); }} />}
 
+              {step === 4 && result && designed && (
+                <div className="mb-4">
+                  <FootprintCard result={result} drawing={drawingFootprint} corners={footprintDraft.length} hasFootprint={!!tweaks.footprint} running={design.running}
+                    onStart={() => { setFootprintDraft([]); setDrawTarget('footprint'); setDrawing(true); }}
+                    onFinish={() => { stopFootprint(); focusFootprint.current = true; changeTweaks({ ...tweaks, footprint: footprintDraft }); }}
+                    onCancel={() => { stopFootprint(); setFootprintDraft([]); }}
+                    onRemove={() => { setFootprintDraft([]); changeTweaks({ ...tweaks, footprint: undefined }); }} />
+                </div>
+              )}
               {step === 4 && (result && designed ? (
                 <OptionsPanel result={result} plot={designed.plot} frontages={designed.frontages} activeId={active?.id ?? null} running={design.running}
                   heightLimitM={tweaks.maxHeightM} ruleHeightM={ruleHeightM || (active?.heightM ?? 0)}
@@ -232,11 +262,11 @@ export default function App() {
           {result && step >= 4 && <MassingLegend result={result} scheme={active} showEnvelope={showEnvelope} onToggleEnvelope={setShowEnvelope} />}
           {drawing && (
             <div className="absolute bottom-8 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-[var(--shadow-float)] animate-in">
-              <PenTool className="size-3.5" />Click the map to add corners · <span className="font-mono">{points.length}</span> placed
+              <PenTool className="size-3.5" />Click the map to add {drawingFootprint ? 'footprint ' : ''}corners · <span className="font-mono">{drawingFootprint ? footprintDraft.length : points.length}</span> placed
             </div>
           )}
           <Suspense fallback={<div className="absolute inset-0 grid place-items-center"><Spinner label="Loading map…" /></div>}>
-            <MapPanel points={points} massing={massing} sites={mapSites} coverage={coverage} hoverId={hoverId} showCorners={drawing || step === 3} focus={step >= 3}
+            <MapPanel points={points} footprint={footprintOnMap} massing={drawingFootprint ? NO_FEATURES : massing} sites={mapSites} coverage={coverage} hoverId={hoverId} showCorners={drawingPlot || step === 3} focus={step >= 3}
               fitTo={fitTo} drawing={drawing} contextEnabled={contextOn}
               onAddPoint={addPoint} onSelectSite={selectSite} onViewChange={setViewBounds} onMapError={setMapError} />
           </Suspense>

@@ -19,6 +19,7 @@ import type { GeneratorContext } from './schemes/generator';
 import { type Variant, VariantSpace } from './schemes/variant-space';
 import { markTradeOffs, uniqueOptions } from './schemes/option-set';
 import { ENGINE_VERSION } from './version';
+import { customFootprintGenerators } from './schemes/custom-footprint';
 import { siteFrame } from './shapes/site-frame';
 import type { Placement } from './shapes/shape-fitter';
 
@@ -103,6 +104,13 @@ export class DesignEngine {
     const c = compiled.constraints;
 
     const { program } = input;
+    // the designer's own footprint, when drawn, joins the forms for this run only
+    let generators = this.generators;
+    if (input.footprint) {
+      const custom = customFootprintGenerators(plot.toLocalRing(input.footprint), program.minPlateM2);
+      if (!Array.isArray(custom)) return custom;
+      generators = [...custom, ...generators];
+    }
     const envelope = new EnvelopeBuilder(plot, c, [highrise.value, ...c.envelopeSteps()], program.maxModelHeightM);
     const plan = p.planner.plan(envelope, input.regime);
 
@@ -129,7 +137,7 @@ export class DesignEngine {
         const ctx = { program: vp, coverMax, plateBudgetM2: high ? Infinity : stacker.plateBudget(), highRegime: high, frame, placement };
         return this.fitSite(gen, stacker, ctx, site, reserveM, c);
       };
-      return this.generators
+      return generators
         .filter((gen) => !gen.regimes || gen.regimes.includes(regime.id))
         .flatMap((gen) => {
           // high-rise: a lower variant is the full-height stack cut lower (it needs less garden, so it still fits);
@@ -183,7 +191,8 @@ export class DesignEngine {
         const tried = stacker.stack(gen, { ...ctx, coverMax: Math.max(0, foot - step) });
         if (tried.floors.length) next = tried;
       }
-      if (!next) break;
+      // a form that ignores the cover limit (a footprint kept as drawn) cannot be shrunk: stop
+      if (!next || Math.abs(next.floors[0].a - foot) < 1e-6) break;
       stack = next;
     }
     return stack;
