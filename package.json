@@ -12,7 +12,8 @@
     "dev": "npm run dev -w apps/web",
     "dev:api": "npm run build:api && npm run start -w @massing/api",
     "test:db": "node scripts/test-db.mjs",
-    "rules:check": "node scripts/publish-rules.mjs --dry-run"
+    "rules:check": "node scripts/publish-rules.mjs --dry-run",
+    "parcels:mock": "node scripts/run-ts.mjs scripts/mock-parcels.ts"
   },
   "keywords": [],
   "author": "",

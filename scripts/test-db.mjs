@@ -45,7 +45,10 @@ const gisAccess = (await db.query(`select
   has_table_privilege('anon', 'gis.osm_snapshot', 'select') as snapshot_read,
   has_table_privilege('anon', 'gis.building', 'select') as building_read,
   has_table_privilege('anon', 'gis.road', 'select') as road_read,
-  has_function_privilege('anon', 'public.site_tile(int,int,int)', 'execute') as tile_execute`)).rows[0];
+  has_function_privilege('anon', 'public.site_tile(int,int,int)', 'execute') as tile_execute,
+  has_function_privilege('anon', 'public.candidate_building_conflicts(jsonb)', 'execute') as candidate_check,
+  has_function_privilege('anon', 'public.zone_coverage(jsonb,text)', 'execute') as zone_coverage,
+  has_function_privilege('anon', 'public.zone_coverages(jsonb)', 'execute') as zone_coverages`)).rows[0];
 Object.values(gisAccess).every(Boolean)
   ? ok('anon GIS schema, table, and site_tile grants')
   : bad('anon GIS access grants ' + JSON.stringify(gisAccess));
@@ -54,6 +57,21 @@ const gp = (await db.query(`select get_packs() p`)).rows[0].p; gp.length === pac
 const za = (await db.query(`select * from zone_at(100.5300, 13.7245)`)).rows; za[0]?.code === 'P5' ? ok(`zone_at Silom -> ${za[0].code} (${za[0].accuracy}), ${Math.round(za[0].distance_to_edge_m)} m from edge`) : bad('zone_at ' + JSON.stringify(za));
 const zo = (await db.query(`select * from zone_at(100.6050, 13.6680)`)).rows; zo.length === 0 ? ok('zone_at Bang Na -> none (outside)') : bad('zone_at outside');
 const plot = { type: 'Polygon', coordinates: [[[100.5300, 13.7250], [100.5304, 13.7250], [100.5304, 13.7255], [100.5300, 13.7255], [100.5300, 13.7250]]] };
+const zc = (await db.query(`select * from zone_coverage($1::jsonb)`, [JSON.stringify(plot)])).rows;
+zc.length === 1 && zc[0].code === 'P5' && zc[0].covers_plot ? ok('zone_coverage confirms the whole plot is inside P5') : bad('zone_coverage ' + JSON.stringify(zc));
+const zcs = (await db.query(`select * from zone_coverages($1::jsonb)`, [JSON.stringify([
+  { id: 'inside', geometry: plot },
+  { id: 'outside', geometry: { type: 'Polygon', coordinates: [[[100.60, 13.66], [100.601, 13.66], [100.601, 13.661], [100.60, 13.661], [100.60, 13.66]]] } },
+])])).rows;
+zcs.length === 1 && zcs[0].plot_id === 'inside' && zcs[0].covers_plot ? ok('zone_coverages batches plots and returns whole-plot coverage') : bad('zone_coverages ' + JSON.stringify(zcs));
+const overlappingPlot = { type: 'Polygon', coordinates: [[[100.53005, 13.72555], [100.53015, 13.72555], [100.53015, 13.72565], [100.53005, 13.72565], [100.53005, 13.72555]]] };
+const candidateChecks = (await db.query(`select * from candidate_building_conflicts($1::jsonb)`, [JSON.stringify([
+  { id: 'overlap', geometry: overlappingPlot },
+  { id: 'clear', geometry: plot },
+])])).rows;
+candidateChecks.some((r) => r.parcel_id === 'overlap') && !candidateChecks.some((r) => r.parcel_id === 'clear')
+  ? ok('candidate_building_conflicts excludes overlap with an active building footprint')
+  : bad('candidate_building_conflicts ' + JSON.stringify(candidateChecks));
 const fr = (await db.query(`select * from frontage_roads($1::jsonb)`, [JSON.stringify(plot)])).rows;
 fr.length === 1 && fr[0].name === 'Silom Road' && fr[0].edge_index === 0 ? ok(`frontage_roads -> ${fr[0].name} on edge ${fr[0].edge_index}, ${fr[0].distance_m.toFixed(1)} m (footway excluded)`) : bad('frontage_roads ' + JSON.stringify(fr));
 ok('site_tile skipped here (this PostGIS build lacks protobuf); verified on Supabase earlier');

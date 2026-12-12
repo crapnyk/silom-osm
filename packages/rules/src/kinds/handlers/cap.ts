@@ -16,6 +16,7 @@ export function describeCondition(w: CapCondition): string {
 /** A height and/or floor-area cap that applies when the plot's road meets a condition. */
 export class CapHandler implements RuleKindHandler<R> {
   readonly kind = 'cap';
+  readonly topic = 'height' as const;
   readonly schema = CapRule;
   readonly requirement = 'needs when (roadWidthLt and/or roadWidthGte) and maxHeight or maxFloorArea';
 
@@ -56,6 +57,10 @@ export class CapHandler implements RuleKindHandler<R> {
 
   describe(rule: R, plot: PlotFacts) {
     const lim = [rule.maxHeight !== undefined && `${rule.maxHeight} m`, rule.maxFloorArea !== undefined && `${fmt(rule.maxFloorArea)} m²`].filter(Boolean).join(' and ');
-    return { limit: `under ${lim}`, forThisPlot: this.applies(rule, plot) ? `applies: ${describeCondition(rule.when)}` : 'does not apply' };
+    const applies = this.applies(rule, plot);
+    return {
+      limit: `under ${lim}`, forThisPlot: applies ? `applies: ${describeCondition(rule.when)}` : 'does not apply',
+      meaning: `On a ${describeCondition(rule.when)}, a building must stay under ${lim}. ${applies ? `This plot's widest road is ${fmt(plot.widestRoadM, 1)} m, so it applies here.` : 'It does not apply to this plot.'}`,
+    };
   }
 }

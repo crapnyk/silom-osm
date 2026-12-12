@@ -8,6 +8,7 @@ type R = Resolved<ThresholdRule>;
 /** A value that defines a building class: the high-rise height or the extra-large floor area. */
 export class ThresholdHandler implements RuleKindHandler<R> {
   readonly kind = 'threshold';
+  readonly topic = 'building-class' as const;
   readonly schema = ThresholdRule;
   readonly requirement = 'needs value and defines: "highrise" | "extra-large"';
 
@@ -29,7 +30,13 @@ export class ThresholdHandler implements RuleKindHandler<R> {
 
   describe(rule: R) {
     return rule.defines === 'highrise'
-      ? { limit: `${rule.value} m`, forThisPlot: 'splits low-rise and high-rise' }
-      : { limit: `${fmt(rule.value)} m²`, forThisPlot: 'low-rise must stay under it' };
+      ? {
+        limit: `${rule.value} m`, forThisPlot: 'splits low-rise and high-rise',
+        meaning: `A building ${rule.value} m or taller is a high-rise. High-rises must meet stricter rules: a wider access road, a clear fire-access zone around the building and more open land. Staying under ${rule.value} m avoids them but limits the floors.`,
+      }
+      : {
+        limit: `${fmt(rule.value)} m²`, forThisPlot: 'low-rise must stay under it',
+        meaning: `A building with ${fmt(rule.value)} m² or more of floor area is extra-large, with stricter access and fire rules. A low-rise design stays under it.`,
+      };
   }
 }

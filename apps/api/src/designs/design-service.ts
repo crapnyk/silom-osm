@@ -2,7 +2,6 @@
 // store the run. Every dependency is passed in, so tests and offline runs swap them.
 import { DESIGN_RUN_SCHEMA, type DesignRequest, type DesignRun } from '@massing/contracts';
 import type { DesignEngine, ProgramCatalog } from '@massing/engine';
-import { centroid } from '@massing/geometry';
 import type { RuleSource } from '@massing/rules';
 import { NotFoundError, UnprocessableError } from '../http/errors.js';
 import type { ZoneResolver } from '../zones/zone-resolver.js';
@@ -32,8 +31,15 @@ export class DesignService {
     const program = programs.resolve(request.buildingType, request.program);
     if (!program) throw new UnprocessableError(`Unknown building type "${request.buildingType}".`, 'unknown-building-type');
 
-    const zone = request.zone ?? (await zones.zoneAt(centroid(request.plot)))?.code;
-    if (!zone) throw new UnprocessableError('The plot is outside every mapped planning zone.', 'outside-zones');
+    const coverage = await zones.zoneForPlot(request.plot);
+    if (coverage.status === 'outside') throw new UnprocessableError('The plot is outside every mapped planning zone.', 'outside-zones');
+    if (coverage.status !== 'single-zone' || !coverage.coveringZone) {
+      throw new UnprocessableError('The plot crosses mapped planning zones; split the plot or confirm its legal boundary before running feasibility.', 'zone-boundary-crossing');
+    }
+    const zone = coverage.coveringZone.code;
+    if (request.zone && request.zone !== zone) {
+      throw new UnprocessableError(`The requested zone ${request.zone} does not cover the whole plot; the mapped zone is ${zone}.`, 'zone-mismatch');
+    }
 
     const packs = await rules.load(request.selection);
     const result = engine.run({ ...request, zone, packs, program });

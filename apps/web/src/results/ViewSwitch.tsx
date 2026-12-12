@@ -1,23 +1,23 @@
+// Map overlay: show the legal envelope or the selected option in 3D.
 import type { DesignResult } from '@massing/contracts';
-import type { MassingView } from '../map/massing';
 
-export function ViewSwitch({ result, view, onChange }: { result: DesignResult; view: MassingView; onChange: (view: MassingView) => void }) {
+export type View3d = 'envelope' | 'option';
+
+export function ViewSwitch({ result, optionId, view, onChange }: { result: DesignResult; optionId: string | null; view: View3d; onChange: (view: View3d) => void }) {
   const regime = result.regimes.find((r) => r.id === result.selectedRegime);
-  const options: { id: MassingView; label: string; hint: string }[] = [
-    { id: 'envelope', label: 'Legal envelope', hint: regime ? `${regime.name} · up to ${regime.envelopeHeightM.toFixed(1)} m · stepped every few metres` : 'No eligible regime' },
-    ...result.schemes.map((s) => ({ id: s.id, label: s.name, hint: `${s.floors.length} floors · ${s.heightM.toFixed(1)} m · ${Math.round(s.gfaM2).toLocaleString()} m²` })),
-  ];
-  const active = options.find((o) => o.id === view) ?? options[0];
+  const option = result.schemes.find((s) => s.id === optionId);
+  const hint = view === 'envelope'
+    ? regime ? `Everything the rules allow (${regime.name}), up to ${regime.envelopeHeightM.toFixed(0)} m` : 'No eligible height class'
+    : option ? `${option.floors.length} floors · ${option.heightM.toFixed(1)} m · ${Math.round(option.gfaM2).toLocaleString()} m²` : 'Pick an option';
   return (
     <div className="view-switch" role="group" aria-label="3D view">
       <div className="button-row">
-        {options.map((o) => (
-          <button key={o.id} className={o.id === active.id ? 'button primary' : 'button'} aria-pressed={o.id === active.id} onClick={() => onChange(o.id)}>
-            {o.label}
-          </button>
-        ))}
+        <button className={view === 'option' ? 'button primary' : 'button'} aria-pressed={view === 'option'} disabled={!option} onClick={() => onChange('option')}>
+          {option ? option.name : 'Option'}
+        </button>
+        <button className={view === 'envelope' ? 'button primary' : 'button'} aria-pressed={view === 'envelope'} onClick={() => onChange('envelope')}>Legal envelope</button>
       </div>
-      <small>{active.hint}</small>
+      <small>{hint}</small>
     </div>
   );
 }

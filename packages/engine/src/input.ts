@@ -12,4 +12,5 @@ export interface EngineInput {
   selection?: PackSelection;
   disabled?: string[];
   regime?: RegimeId | 'auto';
+  maxHeightM?: number; // the designer's own ceiling
 }

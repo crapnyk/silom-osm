@@ -8,6 +8,7 @@ type R = Resolved<RatioMinRule>;
 /** A minimum open area as a share of plot area or of floor area (OSR, open land). */
 export class RatioMinHandler implements RuleKindHandler<R> {
   readonly kind = 'ratio-min';
+  readonly topic = 'open-space' as const;
   readonly schema = RatioMinRule;
   readonly requirement = 'needs value and of: "plotArea" | "floorArea"';
 
@@ -31,12 +32,19 @@ export class RatioMinHandler implements RuleKindHandler<R> {
   }
 
   describe(rule: R, plot: PlotFacts, ctx: DescribeContext) {
+    const pct = fmt(rule.value * 100, 1);
+    const use = 'It is the ground for gardens and trees, driveways, drop-off and fire-engine access, and must have no building on it.';
+    const only = this.onlyHighrise(rule) ? ' It applies only to high-rise buildings.' : '';
     if (rule.of === 'floorArea') {
       return {
-        limit: `${rule.value * 100}% of floor area`,
+        limit: `${pct}% of floor area`,
         forThisPlot: ctx.selectedGfaCapM2 !== null ? `${fmt(rule.value * ctx.selectedGfaCapM2)} m² open at max floor area` : '-',
+        meaning: `Open ground must be at least ${pct}% of the building's total floor area, so a bigger building needs more open ground. ${use}${only}`,
       };
     }
-    return { limit: `${rule.value * 100}% of plot`, forThisPlot: `${fmt(rule.value * plot.areaM2)} m²${this.onlyHighrise(rule) ? ' (high-rise)' : ''}` };
+    return {
+      limit: `${pct}% of plot`, forThisPlot: `${fmt(rule.value * plot.areaM2)} m²${this.onlyHighrise(rule) ? ' (high-rise)' : ''}`,
+      meaning: `At least ${pct}% of the plot (${fmt(rule.value * plot.areaM2)} m² here) must stay open ground. ${use}${only}`,
+    };
   }
 }

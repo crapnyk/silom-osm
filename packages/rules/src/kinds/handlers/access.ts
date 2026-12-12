@@ -8,6 +8,7 @@ type R = Resolved<AccessRule>;
 /** High-rise access: frontage and road width needed, in tiers by floor area. */
 export class AccessHandler implements RuleKindHandler<R> {
   readonly kind = 'access';
+  readonly topic = 'access' as const;
   readonly schema = AccessRule;
   readonly requirement = 'needs tiers of { floorAreaMax, minFrontage, minRoad }';
 
@@ -50,6 +51,7 @@ export class AccessHandler implements RuleKindHandler<R> {
     return {
       limit: rule.tiers.map((t) => `frontage ≥ ${t.minFrontage} m on road ≥ ${t.minRoad} m ${t.floorAreaMax === null ? 'above that' : `up to ${fmt(t.floorAreaMax)} m²`}`).join('; '),
       forThisPlot: `${fmt(plot.frontageOnWidestM, 1)} m on ${fmt(plot.widestRoadM, 1)} m`,
+      meaning: `A high-rise needs proper road access: ${rule.tiers.map((t) => `${t.floorAreaMax === null ? 'above that' : `up to ${fmt(t.floorAreaMax)} m² of floor area`}, at least ${t.minFrontage} m of the plot must face a road at least ${t.minRoad} m wide`).join('; ')}. The road must also connect to a main road. This plot has ${fmt(plot.frontageOnWidestM, 1)} m on a ${fmt(plot.widestRoadM, 1)} m road.`,
     };
   }
 }

@@ -8,7 +8,7 @@ export type LonLat = z.infer<typeof LonLat>;
 export const Frontage = z.object({
   edges: z.array(z.number().int().min(0)).min(1), // plot edge i runs from vertex i to vertex i+1
   widthM: z.number().positive().max(200), // legal road reserve width
-  widthSource: z.enum(['user', 'osm-tag', 'lanes-estimate']),
+  widthSource: z.enum(['user', 'osm-tag', 'lanes-estimate', 'class-default']), // class-default: assumed from the road type
   connectsToMainRoad: z.boolean(),
   roadName: z.string().max(200).optional(),
 });

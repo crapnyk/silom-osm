@@ -1,0 +1,15 @@
+{
+  "name": "@massing/site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OSM to site: parcel sources and the screener that grades candidate sites against the rules.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@massing/contracts": "1.0.0",
+    "@massing/engine": "3.0.0",
+    "@massing/geometry": "1.0.0",
+    "@massing/rules": "1.0.0"
+  }
+}

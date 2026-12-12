@@ -9,6 +9,10 @@ export interface ApiConfig {
   rulesDir: string; // for the file source: the repo's rules/ folder
   rulesCacheMs: number;
   maxStoredRuns: number;
+  parcelsFile: string; // GeoJSON parcel collection for the site finder
+  maxSitesPerRequest: number;
+  zoneCacheEntries: number;
+  zoneConcurrency: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
@@ -27,5 +31,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     rulesDir: path.resolve(env.RULES_DIR ?? path.join(process.cwd(), '..', '..', 'rules')),
     rulesCacheMs: Number(env.RULES_CACHE_MS ?? 5 * 60_000),
     maxStoredRuns: Number(env.MAX_STORED_RUNS ?? 200),
+    parcelsFile: path.resolve(env.PARCELS_FILE ?? path.join(process.cwd(), '..', '..', 'fixtures', 'parcels', 'silom-mock.geojson')),
+    maxSitesPerRequest: Number(env.MAX_SITES_PER_REQUEST ?? 500),
+    zoneCacheEntries: Number(env.ZONE_CACHE_ENTRIES ?? 10_000),
+    zoneConcurrency: Number(env.ZONE_CONCURRENCY ?? 8),
   };
 }

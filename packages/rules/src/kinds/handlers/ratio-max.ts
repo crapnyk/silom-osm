@@ -8,6 +8,7 @@ type R = Resolved<RatioMaxRule>;
 /** A maximum floor area as a multiple of plot area (FAR). */
 export class RatioMaxHandler implements RuleKindHandler<R> {
   readonly kind = 'ratio-max';
+  readonly topic = 'floor-area' as const;
   readonly schema = RatioMaxRule;
   readonly requirement = 'needs value and of: "plotArea"';
 
@@ -25,6 +26,10 @@ export class RatioMaxHandler implements RuleKindHandler<R> {
   }
 
   describe(rule: R, plot: PlotFacts) {
-    return { limit: `${rule.value} × plot area`, forThisPlot: `${fmt(this.limitM2(rule, plot))} m² max floor area` };
+    const max = this.limitM2(rule, plot);
+    return {
+      limit: `${rule.value} × plot area`, forThisPlot: `${fmt(max)} m² max floor area`,
+      meaning: `All floors added together may total at most ${rule.value} times the plot area: ${fmt(max)} m² on this ${fmt(plot.areaM2)} m² plot. Going taller does not add floor area; it spreads the same area over more floors and frees ground.`,
+    };
   }
 }

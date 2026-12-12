@@ -15,5 +15,18 @@ export const Program = z.object({
 });
 export type Program = z.infer<typeof Program>;
 
-export const ProgramEntry = z.object({ buildingType: z.string().min(1), label: z.string(), program: Program });
+/** A program value the designer may adjust, with the range the UI offers. Data, not law. */
+export const Tweak = z.object({
+  field: Program.keyof(),
+  label: z.string(),
+  unit: z.string(),
+  min: z.number(),
+  max: z.number(),
+  step: z.number().positive(),
+  percent: z.boolean().optional(), // stored as a share, shown as a percentage
+  help: z.string(),
+}).refine((t) => t.min < t.max, 'min must be below max');
+export type Tweak = z.infer<typeof Tweak>;
+
+export const ProgramEntry = z.object({ buildingType: z.string().min(1), label: z.string(), program: Program, tweaks: z.array(Tweak).default([]) });
 export type ProgramEntry = z.infer<typeof ProgramEntry>;

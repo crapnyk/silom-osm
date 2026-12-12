@@ -14,6 +14,10 @@ export class NotFoundError extends HttpError {
   constructor(message: string) { super(404, message, 'not-found'); }
 }
 
+export class ConflictError extends HttpError {
+  constructor(message: string) { super(409, message, 'conflict'); }
+}
+
 /** Well-formed input the domain cannot act on, e.g. an unknown building type. */
 export class UnprocessableError extends HttpError {
   constructor(message: string, code: string) { super(422, message, code); }

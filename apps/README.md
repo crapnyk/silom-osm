@@ -41,6 +41,8 @@ role has its read grants. These grants are safe to reapply in the Supabase SQL E
 grant usage on schema gis to anon, authenticated;
 grant select on gis.osm_snapshot, gis.building, gis.road to anon, authenticated;
 grant execute on function public.site_tile(int, int, int) to anon, authenticated;
+grant execute on function public.candidate_building_conflicts(jsonb) to anon, authenticated;
+grant execute on function public.zone_coverages(jsonb) to anon, authenticated;
 ```
 
 ## API source layout
@@ -51,6 +53,9 @@ grant execute on function public.site_tile(int, int, int) to anon, authenticated
 - `apps/api/src/http.ts` contains shared HTTP helpers; `supabase.ts` contains read-only RPC access.
 - `apps/api/src/validation.ts` validates request payloads; `tile.ts` decodes tile responses.
 
-Feasibility runs execute in a browser Worker. The current UI does not persist plots or results;
-anonymous sharing, rate limiting at the public edge, live Supabase verification, and whole-plot
-zone-boundary checks remain before production.
+Feasibility runs execute in a browser Worker. Candidate sites are checked against the active OSM
+building snapshot, and site screens and design runs validate whole-plot zone coverage. These
+checks depend on migration `0004_site_validation.sql` being applied. OSM candidates are still
+approximate open-ground suggestions, not cadastral parcels, and the P.5 boundary is approximate.
+Legal green/pervious coverage and FAR bonuses are not modelled. Anonymous sharing and rate limiting
+at the public edge remain before production.

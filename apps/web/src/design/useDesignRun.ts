@@ -1,4 +1,5 @@
 // Sends a design request and keeps the latest answer; an older answer never overwrites a newer request.
+// The previous result stays on screen while a new one is computed (call clear() to drop it).
 import { useCallback, useRef, useState } from 'react';
 import type { DesignRequest, DesignRun } from '@massing/contracts';
 import { api } from '../api/client';
@@ -13,7 +14,6 @@ export function useDesignRun() {
     const id = ++latest.current;
     setRunning(true);
     setError('');
-    setRun(null);
     try {
       const result = await api.createDesign(request);
       if (id === latest.current) setRun(result);

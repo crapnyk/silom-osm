@@ -20,7 +20,10 @@ export class SupabaseClient {
     });
     if (!res.ok) {
       console.error(`Supabase RPC ${name} failed:`, res.status);
-      throw new UpstreamError('Supabase read request failed.');
+      const message = res.status === 404
+        ? `Supabase RPC ${name} was not found. Apply the latest database migrations.`
+        : `Supabase RPC ${name} failed with HTTP ${res.status}.`;
+      throw new UpstreamError(message);
     }
     return res;
   }

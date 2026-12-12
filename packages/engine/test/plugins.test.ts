@@ -15,7 +15,7 @@ describe('plugins', () => {
       kind: 'demo-floor-cap', schema: DemoCap, requirement: 'needs maxM2',
       compile: (rule, _plot, out) => out.addFloorAreaLimit({ ruleId: rule.id, label: rule.label, valueM2: rule.maxM2, scope: 'all' }),
       check: () => null,
-      describe: (rule) => ({ limit: `${rule.maxM2} m²`, forThisPlot: '' }),
+      topic: 'floor-area', describe: (rule) => ({ limit: `${rule.maxM2} m²`, forThisPlot: '', meaning: '' }),
     };
     const engine = new DesignEngine(createDefaultRegistry().register(handler));
     const opts = withDraft('bkk-plan', (p) => { p.rules.push({ id: 'demo', label: 'Demo cap', kind: 'demo-floor-cap', maxM2: 5000, clause: 'test', verified: 'to-verify' }); });
@@ -32,13 +32,13 @@ describe('plugins', () => {
 
   it('a new generator adds a scheme with its own provenance', () => {
     const box: SchemeGenerator = {
-      key: 'C', id: 'single-floor-test', version: '0.0.1', name: 'C · One floor',
+      id: 'single-floor-test', version: '0.0.1', label: () => ({ name: 'One floor', summary: 'test' }),
       plate: (i, env) => (i === 0 ? env : null),
     };
     const engine = new DesignEngine(undefined, [...createDefaultGenerators(), box]);
     const r = engine.run({ plot: RECT, frontages: [road([0], 30)], buildingType: 'condo', zone: 'P5', packs, program: catalog.resolve('condo')! });
     if (!r.ok) throw new Error(r.error);
-    const c = r.schemes.find((s) => s.id === 'C')!;
+    const c = r.schemes.find((s) => s.id === 'high-single-floor-test')!;
     expect(c.floors.length).toBe(1);
     expect(c.generator).toEqual({ id: 'single-floor-test', version: '0.0.1' });
   });

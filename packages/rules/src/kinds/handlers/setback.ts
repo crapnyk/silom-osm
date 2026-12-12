@@ -28,6 +28,7 @@ const edgeMatches = (ruleEdge: R['edge'], e: EdgeFacts) => ruleEdge === 'all' ||
 /** A fixed or road-width tiered distance from one class of plot edge, optionally within a height band. */
 export class SetbackHandler implements RuleKindHandler<R> {
   readonly kind = 'setback';
+  readonly topic = 'setbacks' as const;
   readonly schema = SetbackRule;
   readonly requirement = 'needs edge, and distance or tiers by road width (tiers only on edge "road")';
 
@@ -49,8 +50,17 @@ export class SetbackHandler implements RuleKindHandler<R> {
   describe(rule: R, plot: PlotFacts) {
     const band = rule.heightBand;
     const where = band ? (band[0] > 0 ? ` above ${band[0]} m` : band[1] !== null ? ` up to ${band[1]} m` : '') : '';
-    if (!rule.tiers) return { limit: `${rule.distance} m${where}`, forThisPlot: EDGE_WORDS[rule.edge] };
+    const part = where ? `The part of the building${where}` : 'The building';
+    if (!rule.tiers) {
+      return {
+        limit: `${rule.distance} m${where}`, forThisPlot: EDGE_WORDS[rule.edge],
+        meaning: `${part} must stay at least ${rule.distance} m from the plot's ${EDGE_WORDS[rule.edge]}. The strip left clear gives light, air and room for access around the building.`,
+      };
+    }
     const perRoad = plot.roads.map((f) => `${f.name ?? 'road'} ${f.widthM} m → ${fmt(Math.max(0, this.distance(rule, { type: 'road', width: f.widthM }, 0)), 1)} m`);
-    return { limit: `by road width${where}`, forThisPlot: perRoad.join('; ') || 'no road edge' };
+    return {
+      limit: `by road width${where}`, forThisPlot: perRoad.join('; ') || 'no road edge',
+      meaning: `${part} must stay back from each road by a distance that depends on the road's width${perRoad.length ? `: ${perRoad.join('; ')}` : ''}.`,
+    };
   }
 }

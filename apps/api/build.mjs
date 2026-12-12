@@ -1,5 +1,9 @@
 // Bundles the API and the workspace packages it uses into one Node file.
+import { rmSync } from 'node:fs';
 import { build } from 'esbuild';
+
+// start clean so files from older builds never linger
+rmSync('dist', { recursive: true, force: true });
 
 await build({
   entryPoints: ['src/server.ts'],

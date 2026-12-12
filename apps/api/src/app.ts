@@ -10,6 +10,7 @@ import { applyCors, sendJson } from './http/http.js';
 import { Router } from './http/router.js';
 import { registerProgramRoutes } from './programs/routes.js';
 import { registerRulesetRoutes } from './rulesets/routes.js';
+import { registerSiteRoutes } from './sites/routes.js';
 import { registerZoneRoutes } from './zones/routes.js';
 
 export function buildRouter(c: Container): Router {
@@ -19,6 +20,7 @@ export function buildRouter(c: Container): Router {
   registerRulesetRoutes(router, c.rules);
   registerZoneRoutes(router, c.zones);
   registerDesignRoutes(router, c.designs);
+  registerSiteRoutes(router, c.sites);
   registerFrontageRoutes(router, c.supabase);
   registerContextRoutes(router, c.supabase);
   return router;

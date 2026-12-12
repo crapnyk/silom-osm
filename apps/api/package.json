@@ -18,6 +18,7 @@
     "@massing/contracts": "1.0.0",
     "@massing/engine": "3.0.0",
     "@massing/rules": "1.0.0",
+    "@massing/site": "1.0.0",
     "zod": "^4.6.7"
   }
 }

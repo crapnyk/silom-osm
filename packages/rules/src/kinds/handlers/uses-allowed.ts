@@ -7,6 +7,7 @@ type R = Resolved<UsesAllowedRule>;
 /** Which building uses a zone permits. */
 export class UsesAllowedHandler implements RuleKindHandler<R> {
   readonly kind = 'uses-allowed';
+  readonly topic = 'use' as const;
   readonly schema = UsesAllowedRule;
   readonly requirement = 'needs uses: string[]';
 
@@ -24,6 +25,10 @@ export class UsesAllowedHandler implements RuleKindHandler<R> {
   }
 
   describe(rule: R, plot: PlotFacts) {
-    return { limit: rule.uses.join(', '), forThisPlot: this.allows(rule, plot) ? 'permitted' : 'not permitted' };
+    const allowed = this.allows(rule, plot);
+    return {
+      limit: rule.uses.join(', '), forThisPlot: allowed ? 'permitted' : 'not permitted',
+      meaning: `Only these uses may be built in zone ${plot.zone}: ${rule.uses.join(', ')}. A ${plot.buildingType} is ${allowed ? '' : 'not '}allowed here.`,
+    };
   }
 }

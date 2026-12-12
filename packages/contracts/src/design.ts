@@ -19,6 +19,7 @@ export const DesignRequest = z.object({
   disabled: z.array(z.string().max(80)).max(100).optional(), // rule ids switched off (study mode)
   regime: z.union([RegimeId, z.literal('auto')]).optional(),
   program: Program.partial().optional(), // overrides of the building type's assumptions
+  maxHeightM: z.number().positive().max(1000).optional(), // the designer's own ceiling, below what the rules allow
 }).superRefine((r, ctx) => {
   r.frontages.forEach((f, fi) => f.edges.forEach((e, ei) => {
     if (e >= r.plot.length) ctx.addIssue({ code: 'custom', path: ['frontages', fi, 'edges', ei], message: `edge ${e} does not exist on a plot with ${r.plot.length} edges` });
@@ -34,15 +35,21 @@ export const CheckRow = z.object({ rule: z.string(), check: z.string(), actual: 
 export const Floor = z.object({ level: z.number(), z0: z.number(), z1: z.number(), areaM2: z.number(), polys: Polys });
 export const GeneratorRef = z.object({ id: z.string(), version: z.string() });
 
+/** One design option: a form drawn under one regime. */
 export const Scheme = z.object({
-  id: z.string(),
+  id: z.string(), // `${regime}-${generator id}`, stable across runs
+  regime: RegimeId,
   name: z.string(),
+  summary: z.string(), // what the form is, in one or two sentences
   generator: GeneratorRef,
   floors: z.array(Floor),
   gfaM2: z.number(),
   heightM: z.number(),
   footprintM2: z.number(),
   openSpaceM2: z.number(),
+  openSpaceRatio: z.number(), // open ground / plot area
+  far: z.number(), // floor area / plot area
+  typicalFloorM2: z.number(), // the most common upper-floor plate
   sellableM2: z.number(),
   units: z.number().nullable(),
   checks: z.array(CheckRow),
@@ -67,8 +74,14 @@ export const Regime = z.object({
   envelope: z.array(Band),
 });
 
+/** What part of a design a rule shapes; the UI groups rules by it. */
+export const RuleTopic = z.enum(['use', 'floor-area', 'height', 'open-space', 'setbacks', 'access', 'building-class']);
+export type RuleTopic = z.infer<typeof RuleTopic>;
+
 export const RuleRow = z.object({
-  id: z.string(), label: z.string(), limit: z.string(), forThisPlot: z.string(), binding: z.boolean(),
+  id: z.string(), label: z.string(), topic: RuleTopic, limit: z.string(), forThisPlot: z.string(),
+  meaning: z.string(), // what the rule means for a design, in plain words generated from its values
+  binding: z.boolean(),
   clause: z.string(), source: z.string().nullable(), verified: z.string(), pack: z.string(),
 });
 
@@ -86,7 +99,8 @@ export const DesignResult = z.object({
   ignoredRules: z.array(IgnoredRule),
   regimes: z.array(Regime),
   selectedRegime: RegimeId.nullable(),
-  schemes: z.array(Scheme),
+  schemes: z.array(Scheme), // the selected regime's options first
+  recommended: z.string().nullable(), // the passing option with the most floor area
   ms: z.number(),
 });
 

@@ -1,5 +1,5 @@
 // The only place the web app talks to the backend. All calculation happens behind these calls.
-import type { DesignRequest, DesignRun, PackManifest, ProgramEntry } from '@massing/contracts';
+import type { BBox, DesignRequest, DesignRun, PackManifest, ProgramEntry, Site, SiteList } from '@massing/contracts';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8787';
 const READ_TIMEOUT_MS = 15_000;
@@ -14,9 +14,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}, timeoutMs = READ_TIMEOUT_MS): Promise<T> {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
   });
   if (!response.ok) {
@@ -33,5 +34,9 @@ export const api = {
   rulesets: () => request<PackManifest[]>('/v1/rulesets'),
   createDesign: (body: DesignRequest) => request<DesignRun>('/v1/designs', { method: 'POST', body: JSON.stringify(body) }, DESIGN_TIMEOUT_MS),
   getDesign: (id: string) => request<DesignRun>(`/v1/designs/${encodeURIComponent(id)}`),
+  sites: (bbox: BBox, buildingType: string, signal?: AbortSignal) =>
+    request<SiteList>(`/v1/sites?${new URLSearchParams({ bbox: bbox.join(','), buildingType })}`, { signal }, DESIGN_TIMEOUT_MS),
+  site: (id: string, buildingType: string) =>
+    request<Site>(`/v1/sites/${encodeURIComponent(id)}?${new URLSearchParams({ buildingType })}`),
   contextTilesUrl: `${API_BASE_URL}/v1/context/tiles/{z}/{x}/{y}`,
 };

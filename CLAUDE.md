@@ -21,6 +21,10 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   RuleKindRegistry with one handler class per kind (compile -> constraints, check, describe). New kind = new handler
 - `packages/engine/` DesignEngine stages: Plot -> RuleCompiler -> EnvelopeBuilder -> RegimePlanner -> FloorStacker
   with SchemeGenerator plugins (PodiumTower, SteppedSlab) -> SchemeChecker -> rule table; ProgramCatalog (data)
+- `packages/site/` ParcelSource interface (+ GeoJsonParcelSource) and SiteScreener (grades a parcel high-rise /
+  low-rise / not-buildable via DesignEngine.screen, no geometry). `fixtures/parcels/silom-mock.geojson` = MOCK
+  parcels derived from OSM (ODbL) by `npm run parcels:mock`; NOT legal boundaries. A licensed cadastre plugs in
+  as another ParcelSource
 - `supabase/migrations/` PostGIS schema `gis` (live: snapshot 1, ~9,300 buildings, `site_tile(z,x,y)`)
 - `scripts/ingest-osm.mjs` + `.github/workflows/ingest-osm.yml` OSM -> Supabase (working)
 - `apps/web/` Vite + React + MapLibre; calls the API and renders runs; no engine code in the bundle
@@ -47,7 +51,11 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   Routes: GET /healthz, /v1/programs, /v1/rulesets, /v1/rulesets/:pack/:version, POST /v1/designs, GET
   /v1/designs/:id (runs kept in memory only), POST /v1/zones/lookup, /v1/frontages/lookup, GET /v1/context/tiles/:z/:x/:y.
   v2 packs published to live Supabase (12 Dec, run 48944797474); the API reads them by default.
-- Current checks: 37 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
+- 12 Dec site finder: GET /v1/sites?bbox=w,s,e,n&buildingType= and /v1/sites/:id (mock parcels, graded,
+  best first; CachedZoneResolver decorator). Web opens on "Pick a site": graded parcels on the map + ranked
+  list; picking one fills plot + suggested frontages (widths labelled as estimates) and runs the design.
+  Drawing is the alternative path. Cold /v1/sites on Supabase ~8 s (250 zone_at calls), ~0.2 s warm.
+- Current checks: 47 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production deployment has not been verified.
 
 ## Rules of the road

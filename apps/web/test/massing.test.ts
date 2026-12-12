@@ -44,8 +44,8 @@ describe('3D massing', () => {
   });
 
   it('a scheme view shows one solid per floor', () => {
-    const a = result.schemes.find((s) => s.id === 'A')!;
-    const fc = massingGeoJson(result, 'A');
+    const a = result.schemes.find((s) => s.generator.id === 'podium-tower')!;
+    const fc = massingGeoJson(result, a.id);
     expect(fc.features.length).toBe(a.floors.length);
     expect(fc.features.every((f) => f.properties!.kind === 'floor')).toBe(true);
   });

@@ -8,6 +8,7 @@ type R = Resolved<SkyplaneRule>;
 /** Height at any point is at most ratio × its distance to the far side of the road. */
 export class SkyplaneHandler implements RuleKindHandler<R> {
   readonly kind = 'skyplane';
+  readonly topic = 'height' as const;
   readonly schema = SkyplaneRule;
   readonly requirement = 'needs ratio > 0';
 
@@ -28,6 +29,7 @@ export class SkyplaneHandler implements RuleKindHandler<R> {
     return {
       limit: `height ≤ ${rule.ratio} × distance`,
       forThisPlot: plot.roads.length ? `${fmt(rule.ratio * plot.widestRoadM, 0)} m at the road edge, rising inward` : '-',
+      meaning: `Measured from the far side of the road, the building's height may be at most ${rule.ratio} times its distance from there. The higher a floor, the further back from the road it must sit, which is why tall designs step back.${plot.roads.length ? ` On this plot's ${fmt(plot.widestRoadM, 1)} m road that allows ${fmt(rule.ratio * plot.widestRoadM, 0)} m at the plot edge.` : ''}`,
     };
   }
 }

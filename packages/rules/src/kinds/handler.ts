@@ -1,6 +1,6 @@
 // The plugin interface for a rule kind. Adding a kind = one class implementing this,
 // plus one line in the registry. The engine never switches on kind.
-import type { ResolvedRule } from '@massing/contracts';
+import type { ResolvedRule, RuleTopic } from '@massing/contracts';
 import type { ZodType } from 'zod';
 import type { ConstraintSet } from '../constraints';
 
@@ -30,11 +30,13 @@ export interface SchemeFacts {
 }
 
 export interface CheckResult { check: string; actual: string; limit: string; pass: boolean }
-export interface RuleDescription { limit: string; forThisPlot: string }
+export interface RuleDescription { limit: string; forThisPlot: string; meaning: string }
 export interface DescribeContext { selectedGfaCapM2: number | null }
 
 export interface RuleKindHandler<R extends ResolvedRule = ResolvedRule> {
   readonly kind: string;
+  /** What part of a design the kind shapes. */
+  readonly topic: RuleTopic;
   /** Validates the kind's own fields. */
   readonly schema: ZodType;
   /** Plain words for what a valid rule of this kind needs, shown when one is malformed. */
@@ -43,6 +45,6 @@ export interface RuleKindHandler<R extends ResolvedRule = ResolvedRule> {
   compile(rule: R, plot: PlotFacts, out: ConstraintSet): void;
   /** One checklist row for a design, or null when the rule does not apply to it. */
   check(rule: R, scheme: SchemeFacts, plot: PlotFacts): CheckResult | null;
-  /** The rule's limit, and what it means for this plot, in plain words generated from its values. */
+  /** The rule's limit, what it means for this plot, and what it means for a design, in plain words generated from its values. */
   describe(rule: R, plot: PlotFacts, ctx: DescribeContext): RuleDescription;
 }
