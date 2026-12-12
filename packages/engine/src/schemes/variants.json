@@ -1,0 +1,9 @@
+{
+  "comment": "Design choices the engine varies to explore the options a plot allows. Assumptions, not law. The building type's own value is always added, so the default option stays in the set.",
+  "heightShares": [0.35, 0.65, 1],
+  "values": {
+    "towerPlateM2": [600, 900, 1400],
+    "podiumFloors": [0, 4, 8],
+    "slabCoverage": [0.4, 0.6, 0.8]
+  }
+}

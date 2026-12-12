@@ -10,8 +10,6 @@ export interface GeneratorContext {
    * wide floor. High-rise: Infinity, as the forms set their own height there. */
   plateBudgetM2: number;
   highRegime: boolean;
-  /** Where building may stand at all, e.g. the plot less a fire-lane band; null = the whole envelope. */
-  buildable: MultiPoly | null;
 }
 
 /** How a form is named and explained to the user under one regime. */
@@ -23,6 +21,8 @@ export interface SchemeGenerator {
   /** Regimes the form suits; every regime when omitted. */
   readonly regimes?: readonly RegimeId[];
   label(regime: RegimeId): SchemeLabel;
+  /** Program values the form's shape depends on under a regime; the engine explores options across them. */
+  varies?(regime: RegimeId): ('towerPlateM2' | 'podiumFloors' | 'slabCoverage')[];
   /** Floor plate for floor i (0 = ground), given the envelope at its top and the plate below. Null stops the stack. */
   plate(i: number, envelope: MultiPoly, below: MultiPoly | null, ctx: GeneratorContext): MultiPoly | null;
 }

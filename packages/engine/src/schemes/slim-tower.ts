@@ -11,6 +11,10 @@ export class SlimTowerGenerator implements SchemeGenerator {
     return { name: 'Slim tower', summary: 'A single tower from the ground up with no podium. The smallest footprint, leaving the most open ground for landscaping and access.' };
   }
 
+  varies() {
+    return ['towerPlateM2' as const];
+  }
+
   plate(i: number, env: MultiPoly, below: MultiPoly | null, { program, coverMax, plateBudgetM2 }: GeneratorContext) {
     if (i === 0 || !below) return shrinkToArea(env, Math.min(coverMax, plateBudgetM2, program.towerPlateM2));
     return intersection(below, env);

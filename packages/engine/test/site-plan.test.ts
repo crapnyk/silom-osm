@@ -33,7 +33,9 @@ describe('site plan', () => {
     }
   });
 
-  it('every option holds the garden the green-area rule asks for', () => {
-    for (const s of r.schemes) expect(s.checks.find((c) => c.rule === 'green_area_residential')).toMatchObject({ pass: true });
+  it('every option the green-area rule applies to holds its garden', () => {
+    const rows = r.schemes.map((s) => s.checks.find((c) => c.rule === 'green_area_residential')).filter(Boolean);
+    expect(rows.length).toBeGreaterThan(0); // the larger options pass the 80-unit threshold
+    for (const row of rows) expect(row).toMatchObject({ pass: true });
   });
 });

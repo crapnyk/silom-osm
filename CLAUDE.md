@@ -65,6 +65,11 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   garden (strips under minGardenWidthM count as paving). Scheme.site carries the zones. Green area is a GardenNeed met on
   the measured garden: DesignEngine.fitSite shrinks a footprint until it fits (plantableShare assumption removed).
   Low-rise forms spread the floor-area cap over every floor under the height limit (plateBudgetM2).
+- 13 Dec option variants: each form declares the program values it varies (SchemeGenerator.varies); VariantSpace
+  (engine/src/schemes/variants.json) sweeps them at several heights; high-rise lower variants are the full stack cut
+  lower. option-set.ts drops duplicate buildings (base options win) and marks tradeOff = most floor area for its height.
+  Si Lom plot: 40 options, all pass, ~1 s engine; response ~1.4 MB (trim floor geometry if it grows). Web: OptionsChart
+  (height vs floor area, colours in form-series.ts, validated all-pairs) and a best/all list switch.
 - Current checks: 47 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production deployment has not been verified.
 

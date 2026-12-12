@@ -41,9 +41,13 @@ describe('parking', () => {
 });
 
 describe('green area', () => {
-  it('every condo option keeps enough plantable ground', () => {
+  it('every condo option it applies to keeps enough garden; small ones are under the unit threshold', () => {
     const r = go(RECT, [road([0], 30)]);
-    for (const s of r.schemes) expect(row(s, 'green_area_residential')).toMatchObject({ pass: true });
+    for (const s of r.schemes) {
+      const g = row(s, 'green_area_residential');
+      if (g) expect(g).toMatchObject({ pass: true });
+      else expect(s.units!).toBeLessThan(80);
+    }
     expect(rule(r, 'green_area_residential')).toMatchObject({ topic: 'open-space', verified: 'to-verify' });
   });
 
@@ -52,7 +56,8 @@ describe('green area', () => {
     for (const s of r.schemes) {
       const garden = s.site.zones.filter((z) => z.kind === 'garden').reduce((t, z) => t + z.areaM2, 0);
       expect(s.site.gardenM2).toBeCloseTo(garden, 3);
-      expect(row(s, 'green_area_residential')!.actual).toContain('garden on the site plan');
+      const g = row(s, 'green_area_residential');
+      if (g) expect(g.actual).toContain('garden on the site plan');
     }
   });
 

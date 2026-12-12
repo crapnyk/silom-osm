@@ -2,8 +2,9 @@
 // option is then re-run by the API within that cap and the rules. Figures are all the engine's.
 import { useState } from 'react';
 import type { DesignResult, Frontage, LonLat, Scheme } from '@massing/contracts';
-import { ArrowDownWideNarrow, Layers, Sparkles, Trees } from 'lucide-react';
+import { ArrowDownWideNarrow, Layers, Sparkles, TrendingUp, Trees } from 'lucide-react';
 import { Badge, Card, Chip, ChipCount, cn, Segmented, Slider, Spinner } from '../ui';
+import { OptionsChart } from './OptionsChart';
 import { PlanDrawing } from './PlanDrawing';
 
 type OptionSort = 'floor-area' | 'height-low' | 'open-ground';
@@ -12,6 +13,8 @@ const SORTS = [
   { value: 'height-low' as const, label: 'Lowest', icon: <Layers /> },
   { value: 'open-ground' as const, label: 'Open ground', icon: <Trees /> },
 ];
+type OptionScope = 'best' | 'all';
+
 const sortKey: Record<OptionSort, (s: Scheme) => number> = {
   'floor-area': (s) => -s.gfaM2,
   'height-low': (s) => s.heightM,
@@ -49,8 +52,10 @@ function OptionCard({ scheme, regimeName, recommended, plot, frontages, active, 
           <span className="min-w-0">
             <span className="block truncate text-[17px] font-extrabold tracking-[-0.03em]">{scheme.name}</span>
             <span className="eyebrow mt-0.5 block text-[9.5px] leading-snug text-zinc-500">{regimeName}</span>
+            {scheme.variant.label && <span className="mt-0.5 block text-[11px] leading-snug text-zinc-600">{scheme.variant.label}</span>}
           </span>
-          {recommended && <Badge tone="info"><Sparkles className="size-3" />Most area</Badge>}
+          {recommended ? <Badge tone="info"><Sparkles className="size-3" />Most area</Badge>
+            : scheme.tradeOff ? <Badge tone="neutral"><TrendingUp className="size-3" />Best for its height</Badge> : null}
         </span>
         <span className="block">
           <span className="display block text-[34px] tabular-nums">{n(scheme.gfaM2)}<span className="ml-1 text-sm font-bold tracking-normal text-zinc-400">m² floor area</span></span>
@@ -71,11 +76,13 @@ function OptionCard({ scheme, regimeName, recommended, plot, frontages, active, 
 
 export function OptionsPanel({ result, plot, frontages, activeId, running, heightLimitM, ruleHeightM, minHeightM, onHeightLimit, onSelect }: OptionsPanelProps) {
   const [sort, setSort] = useState<OptionSort>('floor-area');
+  const [scope, setScope] = useState<OptionScope>('best');
   const eligible = result.regimes.filter((r) => r.eligible);
   const [regimes, setRegimes] = useState<string[]>(eligible.map((r) => r.id));
   const regimeName = new Map(result.regimes.map((r) => [r.id, r.name]));
-  const shown = result.schemes
-    .filter((s) => regimes.includes(s.regime))
+  const inClass = result.schemes.filter((s) => regimes.includes(s.regime));
+  const shown = inClass
+    .filter((s) => scope === 'all' || s.tradeOff || s.id === activeId || !s.pass)
     .sort((a, b) => Number(b.pass) - Number(a.pass) || sortKey[sort](a) - sortKey[sort](b));
   const height = heightLimitM ?? ruleHeightM;
   const max = Math.floor(ruleHeightM), min = Math.ceil(minHeightM);
@@ -89,7 +96,16 @@ export function OptionsPanel({ result, plot, frontages, activeId, running, heigh
           hint={<>The rules allow up to <b className="font-mono">{Math.round(ruleHeightM)} m</b> here. Lower it to cut cost or keep views; every option stays within the rules.</>} />
       </Card>
 
+      <Card title={`${inClass.filter((s) => s.floors.length).length} buildings fit this plot`}
+        actions={<span className="text-[11px] text-zinc-500">hover a dot · click to view</span>}>
+        <OptionsChart schemes={inClass} activeId={activeId} onSelect={onSelect} />
+      </Card>
+
       <div className="grid gap-2.5">
+        <Segmented label="Which options to list" value={scope} onChange={setScope} options={[
+          { value: 'best', label: `Best for their height · ${inClass.filter((s) => s.tradeOff).length}` },
+          { value: 'all', label: `All · ${inClass.length}` },
+        ]} />
         <div className="flex flex-wrap gap-1.5" aria-label="Height class">
           {eligible.map((r) => (
             <Chip key={r.id} on={regimes.includes(r.id)} onClick={() => setRegimes(regimes.includes(r.id) ? regimes.filter((x) => x !== r.id) : [...regimes, r.id])}>

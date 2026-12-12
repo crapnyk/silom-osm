@@ -11,6 +11,10 @@ export class SteppedSlabGenerator implements SchemeGenerator {
     return { name: 'Stepped slab', summary: 'One slab over part of the buildable area, stepping back wherever the rules make it. Terraces on the upper floors and some open ground.' };
   }
 
+  varies() {
+    return ['slabCoverage' as const];
+  }
+
   plate(i: number, env: MultiPoly, below: MultiPoly | null, { program, coverMax, plateBudgetM2 }: GeneratorContext) {
     if (i === 0 || !below) return shrinkToArea(env, Math.min(coverMax, plateBudgetM2, program.slabCoverage * area(env)));
     return intersection(below, env);

@@ -1,19 +1,27 @@
 // Stacks floors for one generator: each plate must fit the envelope at its top, be wide
 // enough to use, and keep total floor area within the regime's cap.
 import type { Program } from '@massing/contracts';
-import { area, intersection, isEmpty, MultiPoly, openingWidth } from '@massing/geometry';
-import type { EnvelopeBuilder } from '../envelope/envelope-builder';
+import { area, isEmpty, MultiPoly, openingWidth } from '@massing/geometry';
+import type { SliceSource } from '../envelope/clipped-slices';
 import type { GeneratorContext, SchemeGenerator } from './generator';
 
 /** Safety bound on the loop; height caps stop stacks long before this. */
 const MAX_FLOORS = 200;
+/** Plates whose areas differ by less than this, one cut from the other, are the same plate. */
+const SAME_PLATE_M2 = 0.01;
 
 export interface StackedFloor { level: number; z0: number; z1: number; mp: MultiPoly; a: number }
 export interface Stack { floors: StackedFloor[]; gfaM2: number; heightM: number }
 
+/** The same stack cut at a lower height: the floors whose tops fit under it. */
+export function truncateStack(stack: Stack, heightCapM: number): Stack {
+  const floors = stack.floors.filter((f) => f.z1 <= heightCapM + 1e-9);
+  return { floors, gfaM2: floors.reduce((t, f) => t + f.a, 0), heightM: floors.length ? floors[floors.length - 1].z1 : 0 };
+}
+
 export class FloorStacker {
   constructor(
-    private readonly envelope: EnvelopeBuilder,
+    private readonly envelope: SliceSource,
     private readonly program: Program,
     private readonly heightCapM: number,
     private readonly gfaCapM2: number,
@@ -43,10 +51,10 @@ export class FloorStacker {
     for (let i = 0; i < MAX_FLOORS; i++) {
       const z1 = z + (i === 0 ? this.program.groundFloorM : this.program.floorToFloorM);
       if (z1 > this.heightCapM + 1e-9) break;
-      const slice = this.envelope.slice(z1);
-      const raw = generator.plate(i, ctx.buildable ? intersection(slice, ctx.buildable) : slice, below, ctx);
+      const raw = generator.plate(i, this.envelope.slice(z1), below, ctx);
       if (!raw) break;
-      const plate = this.usable(raw);
+      // a plate cut from the floor below with nothing removed is that floor: reuse it instead of re-testing its width
+      const plate: MultiPoly | null = below && Math.abs(area(raw) - area(below)) < SAME_PLATE_M2 ? below : this.usable(raw);
       if (!plate) break;
       const a = area(plate);
       if (gfa + a > this.gfaCapM2 + 1e-6) break;

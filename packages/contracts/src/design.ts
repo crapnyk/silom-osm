@@ -68,6 +68,13 @@ export const Scheme = z.object({
   sellableM2: z.number(),
   units: z.number().nullable(),
   site: SitePlan,
+  variant: z.object({
+    label: z.string(), // the design choices that make this option, in words
+    params: z.record(z.string(), z.number()), // program values the engine varied
+    heightShare: z.number(), // share of the regime's height range this option was capped at
+    base: z.boolean(), // the form with the building type's own values at full height
+  }),
+  tradeOff: z.boolean(), // the most floor area for its height: no passing option as low or lower has more
   checks: z.array(CheckRow),
   pass: z.boolean(),
 });

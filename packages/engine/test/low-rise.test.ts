@@ -10,14 +10,20 @@ describe('low-rise forms on a large plot', () => {
   const low = r.regimes.find((g) => g.id === 'low')!;
   const options = r.schemes.filter((s) => s.regime === 'low');
 
-  it('use several floors under the height limit, not one wide floor', () => {
+  it('the full-height options use several floors under the height limit, not one wide floor', () => {
     expect(options.length).toBeGreaterThan(0);
-    for (const s of options) {
+    for (const s of options.filter((x) => x.variant.heightShare === 1)) {
       expect(s.floors.length).toBeGreaterThan(3);
       expect(s.heightM).toBeLessThan(low.heightCapM!);
       expect(s.gfaM2).toBeLessThanOrEqual(low.gfaCapM2 + 1e-6);
       expect(s.pass).toBe(true);
     }
+  });
+
+  it('shorter variants spread the same cap over fewer, wider floors', () => {
+    const block = options.filter((s) => s.generator.id === 'podium-tower').sort((a, b) => a.heightM - b.heightM);
+    expect(block.length).toBeGreaterThan(1);
+    expect(block[0].footprintM2).toBeGreaterThan(block[block.length - 1].footprintM2);
   });
 
   it('the full block reaches close to the floor-area cap and leaves open ground', () => {
