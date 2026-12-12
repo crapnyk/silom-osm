@@ -30,8 +30,8 @@ for (const p of packs) {
 }
 ok(`${packs.length} packs published`);
 const z = JSON.parse(fs.readFileSync(`${repo}/rules/zones/bkk-plan-2556.geojson`, 'utf8'));
-await db.query(`insert into rules.zone_layer (id, plan_pack_id, plan_version, dataset_version, source, accuracy) values ('bkk-plan@2556.0.0','bkk-plan','2556.0.0','demo-1','hand-drawn','approximate')`);
-await db.query(`insert into rules.zone (layer_id, code, name, geom) values ('bkk-plan@2556.0.0', $1, $2, ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON($3),4326)))`, [z.features[0].properties.code, z.features[0].properties.name, JSON.stringify(z.features[0].geometry)]);
+await db.query(`insert into rules.zone_layer (id, plan_pack_id, plan_version, dataset_version, source, accuracy) values ('bkk-plan@2556.0.1','bkk-plan','2556.0.1','demo-1','hand-drawn','approximate')`);
+await db.query(`insert into rules.zone (layer_id, code, name, geom) values ('bkk-plan@2556.0.1', $1, $2, ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON($3),4326)))`, [z.features[0].properties.code, z.features[0].properties.name, JSON.stringify(z.features[0].geometry)]);
 // --- gis sample
 await db.exec(`insert into gis.osm_snapshot (area_name,bbox,source,status) values ('silom', ST_MakeEnvelope(100.515,13.715,100.545,13.735,4326),'test','active');
   insert into gis.road values (1,'w1','primary','Silom Road',null,'none',4,false, ST_SetSRID(ST_GeomFromText('LINESTRING(100.5290 13.72485, 100.5320 13.72485)'),4326));
@@ -39,6 +39,15 @@ await db.exec(`insert into gis.osm_snapshot (area_name,bbox,source,status) value
   insert into gis.building values (1,'w9','building','yes','Tower',120,'levels',37,0, ST_Multi(ST_SetSRID(ST_GeomFromText('POLYGON((100.5300 13.7255,100.5302 13.7255,100.5302 13.7257,100.5300 13.7257,100.5300 13.7255))'),4326)));`);
 // --- read API as anon
 await db.exec('set role anon');
+const gisAccess = (await db.query(`select
+  has_schema_privilege('anon', 'gis', 'usage') as schema_usage,
+  has_table_privilege('anon', 'gis.osm_snapshot', 'select') as snapshot_read,
+  has_table_privilege('anon', 'gis.building', 'select') as building_read,
+  has_table_privilege('anon', 'gis.road', 'select') as road_read,
+  has_function_privilege('anon', 'public.site_tile(int,int,int)', 'execute') as tile_execute`)).rows[0];
+Object.values(gisAccess).every(Boolean)
+  ? ok('anon GIS schema, table, and site_tile grants')
+  : bad('anon GIS access grants ' + JSON.stringify(gisAccess));
 const lp = (await db.query('select * from list_packs()')).rows; lp.length === packs.length ? ok(`list_packs: ${lp.length} rows`) : bad('list_packs ' + lp.length);
 const gp = (await db.query(`select get_packs() p`)).rows[0].p; gp.length === packs.length && gp.every(p => p.manifest) ? ok(`get_packs: ${gp.map(p => p.manifest.id + '@' + p.manifest.version).join(', ')}`) : bad('get_packs');
 const za = (await db.query(`select * from zone_at(100.5300, 13.7245)`)).rows; za[0]?.code === 'P5' ? ok(`zone_at Silom -> ${za[0].code} (${za[0].accuracy}), ${Math.round(za[0].distance_to_edge_m)} m from edge`) : bad('zone_at ' + JSON.stringify(za));

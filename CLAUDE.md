@@ -12,24 +12,43 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
 ## Layout
 - `rules/<pack>/<version>/pack.json` versioned rule packs (data only; no regulatory numbers in code)
 - `rules/zones/` zone GeoJSON per plan version (P.5 boundary is APPROXIMATE, to trace)
-- `packages/core/` pure TS engine (no DOM/Node/DB): projection, rules resolver, Clipper slices,
-  regimes (low-rise <23 m & <10,000 m2 / high-rise), schemes A podium+tower / B stepped slab, checks
+- Architecture (approved 12 Dec): https://claude.ai/artifact/7PUP21zaoyTqTAam3r6iC4 . Packages depend one way:
+  contracts <- geometry <- rules <- engine. All calculation runs behind the API; the web app only renders.
+- `packages/contracts/` zod schemas for every boundary: RulePack/Rule, one schema per rule kind, Program,
+  DesignRequest, DesignResult, DesignRun
+- `packages/geometry/` ellipsoidal local frame (`geo.ts`), Clipper ops (`clip.ts`), point-in-polygon
+- `packages/rules/` RuleSource (+ CachedRuleSource decorator; FileRuleSource via `@massing/rules/node`), resolver,
+  RuleKindRegistry with one handler class per kind (compile -> constraints, check, describe). New kind = new handler
+- `packages/engine/` DesignEngine stages: Plot -> RuleCompiler -> EnvelopeBuilder -> RegimePlanner -> FloorStacker
+  with SchemeGenerator plugins (PodiumTower, SteppedSlab) -> SchemeChecker -> rule table; ProgramCatalog (data)
 - `supabase/migrations/` PostGIS schema `gis` (live: snapshot 1, ~9,300 buildings, `site_tile(z,x,y)`)
 - `scripts/ingest-osm.mjs` + `.github/workflows/ingest-osm.yml` OSM -> Supabase (working)
-- `apps/web/` (to build) Vite + React + MapLibre; engine in a Web Worker
+- `apps/web/` Vite + React + MapLibre; calls the API and renders runs; no engine code in the bundle
+- `apps/api/` Node API bundled with esbuild: Router, container.ts (composition root), feature folders
+  (designs, rulesets, zones, programs, context, frontages). Supabase anon key only, no `app` writes.
+  `RULES_SOURCE=file` reads rules/ and rules/zones locally (needed until v2 packs are published)
 
-## Status (Fri 11 Dec, 20:45 IST)
+## Status (Sat 12 Dec, initial web/API vertical slice)
 - M0 data pipeline: DONE. M1 engine: 10/10 acceptance tests pass (`npm test`).
 - M2 database: migrations 0002_app (scenarios, profiles, audit; schema `app` locked to service_role)
   and 0003_rules (versioned packs, immutability triggers, zones, RPCs list_packs/get_packs/zone_at/
   frontage_roads). `npm run test:db` checks them on in-memory PostGIS. `.github/workflows/db.yml`
-  applies migrations and publishes rules/ on push. Not yet run against Supabase.
-- OPEN in M1: 60-vertex plot takes ~1.2 s; target < 100 ms. Suspects: envelope slices every 3 m
-  up to 400 m, shrinkToArea (30 offset iterations), openingWidth per floor, per-floor checks
-  (difference + ringsSegDist over all edges). Profile before optimising.
-- Next: M3 web app (map, Silom 3D from site_tile via MapLibre addProtocol POST
-  /rest/v1/rpc/site_tile with Accept: application/octet-stream, plot drawing, frontage editor),
-  then M4 live envelope/designs in a worker.
+  applies migrations and publishes rules/ on push. Live rules access is verified; context tiles
+  return HTTP 200 through the API (checked 12 Dec).
+- M3 initial vertical slice: map, plot drawing, one manually entered frontage, worker-based engine
+  run, and result/rule panels. The API exposes health, pack, point-zone, frontage-suggestion, and
+  vector-tile read routes. It uses only the Supabase anon key and does not write to `app`.
+- Remaining M3/M4 work: restore live tile read grants, add a full zone-boundary/whole-plot check,
+  improve frontage editing, and profile the worker run. `zone_at` only resolves a point, and the P.5
+  boundary remains approximate. No anonymous scenario save/share endpoint exists yet.
+- Performance remains open: the 60-vertex acceptance case is around 1.0-1.2 s on this machine;
+  target < 100 ms. Profile before optimizing.
+- 12 Dec restructure: engine 3.0.0 in packages (core removed); output identical to engine 2.0 on 16 plot cases.
+  Routes: GET /healthz, /v1/programs, /v1/rulesets, /v1/rulesets/:pack/:version, POST /v1/designs, GET
+  /v1/designs/:id (runs kept in memory only), POST /v1/zones/lookup, /v1/frontages/lookup, GET /v1/context/tiles/:z/:x/:y.
+  Live packs are still v1 format: push to main publishes v2 before RULES_SOURCE=supabase works.
+- Current checks: 37 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
+  (design run 201, tiles 200). Production deployment has not been verified.
 
 ## Rules of the road
 - Areas only from the ellipsoidal local frame (`geo.ts`), never Web Mercator pixels.

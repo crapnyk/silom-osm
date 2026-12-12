@@ -1,7 +1,7 @@
 {
   "manifest": {
     "id": "mr55",
-    "version": "2543.68.0",
+    "version": "2543.68.1",
     "instrument": "Ministerial Regulation No. 55 (2000), as amended by No. 68 (2020)",
     "status": "in-force",
     "effectiveFrom": "2000-08-07",
@@ -10,7 +10,8 @@
     "sources": [
       "https://www.yotathai.com/yotanews/rule55-buildinglaw-manual"
     ],
-    "changelog": "Side, front and sky-plane rules."
+    "changelog": "Side, front and sky-plane rules. Rule format v2: typed kinds; values unchanged.",
+    "jurisdiction": "TH-10"
   },
   "rules": [
     {
@@ -22,11 +23,11 @@
         0,
         9
       ],
-      "value": 2.0,
       "unit": "m",
       "clause": "MR 55 Art. 50(1): walls with openings, building up to 9 m",
       "source": "https://www.sanook.com/women/229021/",
-      "verified": "secondary"
+      "verified": "secondary",
+      "distance": 2
     },
     {
       "id": "side_setback_mid",
@@ -35,13 +36,13 @@
       "edge": "side",
       "heightBand": [
         9,
-        9999
+        null
       ],
-      "value": 3.0,
       "unit": "m",
       "clause": "MR 55 Art. 50(2): walls with openings, building over 9 m",
       "source": "https://www.sanook.com/women/229021/",
-      "verified": "secondary"
+      "verified": "secondary",
+      "distance": 3
     },
     {
       "id": "front_setback",
@@ -51,15 +52,15 @@
       "tiers": [
         {
           "roadMax": 10,
-          "fromCentreline": 3.0
+          "fromCentreline": 3
         },
         {
           "roadMax": 20,
           "ratioOfWidth": 0.1
         },
         {
-          "roadMax": 9999,
-          "value": 2.0
+          "roadMax": null,
+          "distance": 2
         }
       ],
       "unit": "m",
@@ -72,7 +73,7 @@
       "label": "Sky-plane from the far side of the road",
       "kind": "skyplane",
       "edge": "road",
-      "ratio": 2.0,
+      "ratio": 2,
       "unit": "height : distance",
       "clause": "MR 55 Art. 44: height at most 2 x horizontal distance to the far side of the road",
       "source": null,

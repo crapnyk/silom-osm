@@ -1,0 +1,17 @@
+[
+  {
+    "buildingType": "condo",
+    "label": "Condominium",
+    "program": { "groundFloorM": 4.5, "floorToFloorM": 3.0, "towerPlateM2": 900, "podiumFloors": 4, "minPlateWidthM": 6, "minPlateM2": 150, "efficiency": 0.72, "unitM2": 35, "slabCoverage": 0.6, "maxModelHeightM": 400 }
+  },
+  {
+    "buildingType": "office",
+    "label": "Office",
+    "program": { "groundFloorM": 4.5, "floorToFloorM": 4.0, "towerPlateM2": 1500, "podiumFloors": 4, "minPlateWidthM": 6, "minPlateM2": 150, "efficiency": 0.8, "unitM2": null, "slabCoverage": 0.6, "maxModelHeightM": 400 }
+  },
+  {
+    "buildingType": "hotel",
+    "label": "Hotel",
+    "program": { "groundFloorM": 4.5, "floorToFloorM": 3.2, "towerPlateM2": 1100, "podiumFloors": 4, "minPlateWidthM": 6, "minPlateM2": 150, "efficiency": 0.65, "unitM2": 32, "slabCoverage": 0.6, "maxModelHeightM": 400 }
+  }
+]

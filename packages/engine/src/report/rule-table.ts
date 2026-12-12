@@ -1,0 +1,15 @@
+// The rules panel: each rule's handler describes its limit and what it means for this plot.
+import type { Regime, RuleRow } from '@massing/contracts';
+import type { PlotFacts, ValidRule } from '@massing/rules';
+
+export function buildRuleTable(valid: ValidRule[], plot: PlotFacts, selected: Regime | null): RuleRow[] {
+  const binding = new Set<string>([selected?.bindingGfa ?? '', selected?.bindingHeight ?? '']);
+  const ctx = { selectedGfaCapM2: selected ? selected.gfaCapM2 : null };
+  return valid.map(({ rule, handler }) => {
+    const { limit, forThisPlot } = handler.describe(rule, plot, ctx);
+    return {
+      id: rule.id, label: rule.label, limit, forThisPlot, binding: binding.has(rule.id),
+      clause: rule.clause, source: rule.source ?? null, verified: rule.verified, pack: rule.pack,
+    };
+  });
+}

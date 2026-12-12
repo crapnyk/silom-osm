@@ -5,9 +5,12 @@
   "scripts": {
     "ingest": "node scripts/ingest-osm.mjs",
     "ingest:dry": "DRY_RUN=1 node scripts/ingest-osm.mjs",
-    "test": "vitest run --root packages/core",
-    "build": "npm run build -w apps/web",
+    "test": "vitest run",
+    "build": "npm run build -w @massing/web && npm run build -w @massing/api",
+    "build:web": "npm run build -w @massing/web",
+    "build:api": "npm run build -w @massing/api",
     "dev": "npm run dev -w apps/web",
+    "dev:api": "npm run build:api && npm run start -w @massing/api",
     "test:db": "node scripts/test-db.mjs",
     "rules:check": "node scripts/publish-rules.mjs --dry-run"
   },
@@ -15,7 +18,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "fast-xml-parser": "^4.5.7",
+    "fast-xml-parser": "^5.12.1",
     "pg": "^8.23.1"
   },
   "type": "module",
@@ -28,6 +31,6 @@
     "@electric-sql/pglite": "^0.6.3",
     "@electric-sql/pglite-postgis": "^0.3.3",
     "typescript": "^5.9.3",
-    "vitest": "^2.1.9"
+    "vitest": "^5.1.2"
   }
 }

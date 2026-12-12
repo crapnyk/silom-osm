@@ -1,0 +1,12 @@
+{
+  "name": "@massing/geometry",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ellipsoidal local frame and polygon operations (Clipper, 1 mm integer grid).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "clipper-lib": "6.4.2"
+  }
+}

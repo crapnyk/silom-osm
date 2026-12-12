@@ -1,7 +1,7 @@
 {
   "manifest": {
     "id": "bca-definitions",
-    "version": "2522.5.0",
+    "version": "2522.5.1",
     "instrument": "Building Control Act B.E. 2522 (1979), as amended to 2015: building definitions",
     "status": "in-force",
     "effectiveFrom": "1979-01-01",
@@ -10,28 +10,31 @@
     "sources": [
       "https://www.tilleke.com/insights/essential-building-safety-standards-and-legal-obligations-in-thailand/"
     ],
-    "changelog": "High-rise and extra-large thresholds."
+    "changelog": "High-rise and extra-large thresholds. Rule format v2: typed kinds; values unchanged.",
+    "jurisdiction": "TH-10"
   },
   "rules": [
     {
       "id": "highrise_threshold",
       "label": "High-rise threshold",
       "kind": "threshold",
-      "value": 23.0,
+      "value": 23,
       "unit": "m",
       "clause": "High-rise building: height 23 m or more",
       "source": "https://www.tilleke.com/insights/essential-building-safety-standards-and-legal-obligations-in-thailand/",
-      "verified": "secondary"
+      "verified": "secondary",
+      "defines": "highrise"
     },
     {
       "id": "extra_large_threshold",
       "label": "Extra-large building threshold",
       "kind": "threshold",
-      "value": 10000.0,
+      "value": 10000,
       "unit": "m2",
       "clause": "Extra-large building: total floor area 10,000 m2 or more",
       "source": "https://cuir.car.chula.ac.th/bitstream/123456789/65705/3/Chumrunpol_ch_ch2_p.pdf",
-      "verified": "secondary"
+      "verified": "secondary",
+      "defines": "extra-large"
     }
   ]
 }

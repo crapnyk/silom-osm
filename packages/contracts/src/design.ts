@@ -1,0 +1,114 @@
+// Design request (web -> API) and design result (engine -> API -> web).
+import { z } from 'zod';
+import { IgnoredRule } from './rule';
+import { Program } from './program';
+import { Frontage, PlotOutline } from './site';
+
+export const RegimeId = z.enum(['low', 'high']);
+export type RegimeId = z.infer<typeof RegimeId>;
+
+const PackSelection = z.record(z.string().min(1).max(80), z.string().min(1).max(80))
+  .refine((s) => Object.keys(s).length <= 32, 'at most 32 packs');
+
+export const DesignRequest = z.object({
+  plot: PlotOutline,
+  frontages: z.array(Frontage).max(20),
+  buildingType: z.string().min(1).max(40),
+  zone: z.string().min(1).max(40).optional(), // omitted: the API finds the zone from the plot
+  selection: PackSelection.optional(), // pinned pack versions; omitted: packs in force
+  disabled: z.array(z.string().max(80)).max(100).optional(), // rule ids switched off (study mode)
+  regime: z.union([RegimeId, z.literal('auto')]).optional(),
+  program: Program.partial().optional(), // overrides of the building type's assumptions
+}).superRefine((r, ctx) => {
+  r.frontages.forEach((f, fi) => f.edges.forEach((e, ei) => {
+    if (e >= r.plot.length) ctx.addIssue({ code: 'custom', path: ['frontages', fi, 'edges', ei], message: `edge ${e} does not exist on a plot with ${r.plot.length} edges` });
+  }));
+});
+export type DesignRequest = z.infer<typeof DesignRequest>;
+
+const Pair = z.tuple([z.number(), z.number()]);
+const Polys = z.array(z.array(z.array(Pair))); // multipolygon of open rings, lon/lat
+
+export const Band = z.object({ z0: z.number(), z1: z.number(), polys: Polys });
+export const CheckRow = z.object({ rule: z.string(), check: z.string(), actual: z.string(), limit: z.string(), pass: z.boolean(), source: z.string() });
+export const Floor = z.object({ level: z.number(), z0: z.number(), z1: z.number(), areaM2: z.number(), polys: Polys });
+export const GeneratorRef = z.object({ id: z.string(), version: z.string() });
+
+export const Scheme = z.object({
+  id: z.string(),
+  name: z.string(),
+  generator: GeneratorRef,
+  floors: z.array(Floor),
+  gfaM2: z.number(),
+  heightM: z.number(),
+  footprintM2: z.number(),
+  openSpaceM2: z.number(),
+  sellableM2: z.number(),
+  units: z.number().nullable(),
+  checks: z.array(CheckRow),
+  pass: z.boolean(),
+});
+
+export const GfaLimit = z.object({ rule: z.string(), label: z.string(), valueM2: z.number() });
+
+export const Regime = z.object({
+  id: RegimeId,
+  name: z.string(),
+  eligible: z.boolean(),
+  reason: z.string(),
+  gfaCapM2: z.number(),
+  gfaLimits: z.array(GfaLimit),
+  bindingGfa: z.string(),
+  heightCapM: z.number().nullable(),
+  envelopeHeightM: z.number(),
+  bindingHeight: z.string(),
+  footprintM2: z.number(),
+  volumeM3: z.number(),
+  envelope: z.array(Band),
+});
+
+export const RuleRow = z.object({
+  id: z.string(), label: z.string(), limit: z.string(), forThisPlot: z.string(), binding: z.boolean(),
+  clause: z.string(), source: z.string().nullable(), verified: z.string(), pack: z.string(),
+});
+
+export const DesignResult = z.object({
+  ok: z.literal(true),
+  engineVersion: z.string(),
+  rulesetHash: z.string(),
+  packs: z.array(z.string()),
+  program: Program, // the assumptions this result used
+  plotAreaM2: z.number(),
+  plotThai: z.object({ rai: z.number(), ngan: z.number(), wah: z.number() }),
+  widestRoadM: z.number(),
+  frontageOnWidestM: z.number(),
+  rules: z.array(RuleRow),
+  ignoredRules: z.array(IgnoredRule),
+  regimes: z.array(Regime),
+  selectedRegime: RegimeId.nullable(),
+  schemes: z.array(Scheme),
+  ms: z.number(),
+});
+
+export const DesignError = z.object({ ok: z.literal(false), error: z.string(), code: z.string() });
+
+export const DESIGN_RUN_SCHEMA = 'design-run/1';
+export const DesignRun = z.object({
+  schemaVersion: z.literal(DESIGN_RUN_SCHEMA),
+  id: z.string(),
+  createdAt: z.string(),
+  zone: z.string(),
+  request: DesignRequest,
+  result: DesignResult,
+});
+
+export type Band = z.infer<typeof Band>;
+export type CheckRow = z.infer<typeof CheckRow>;
+export type Floor = z.infer<typeof Floor>;
+export type Scheme = z.infer<typeof Scheme>;
+export type GfaLimit = z.infer<typeof GfaLimit>;
+export type Regime = z.infer<typeof Regime>;
+export type RuleRow = z.infer<typeof RuleRow>;
+export type DesignResult = z.infer<typeof DesignResult>;
+export type DesignError = z.infer<typeof DesignError>;
+export type DesignRun = z.infer<typeof DesignRun>;

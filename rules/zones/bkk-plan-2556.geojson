@@ -10,7 +10,7 @@
       "properties": {
         "code": "P5",
         "name": "Commercial P.5 (Silom CBD)",
-        "planVersion": "bkk-plan@2556.0.0",
+        "planVersion": "bkk-plan@2556.0.1",
         "accuracy": "approximate"
       },
       "geometry": {

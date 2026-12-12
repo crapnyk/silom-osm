@@ -1,0 +1,14 @@
+{
+  "name": "@massing/engine",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Design engine: rules + plot -> legal envelope, regimes and scheme candidates with checks. Runs behind the API.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@massing/contracts": "1.0.0",
+    "@massing/geometry": "1.0.0",
+    "@massing/rules": "1.0.0"
+  }
+}

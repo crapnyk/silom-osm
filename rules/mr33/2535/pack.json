@@ -1,7 +1,7 @@
 {
   "manifest": {
     "id": "mr33",
-    "version": "2535.0.0",
+    "version": "2535.0.1",
     "instrument": "Ministerial Regulation No. 33 (1992): high-rise and extra-large buildings",
     "status": "in-force",
     "effectiveFrom": "1992-01-01",
@@ -10,7 +10,8 @@
     "sources": [
       "https://cuir.car.chula.ac.th/bitstream/123456789/65705/4/Chumrunpol_ch_ch3_p.pdf"
     ],
-    "changelog": "High-rise setbacks, access and open land."
+    "changelog": "High-rise setbacks, access and open land. Rule format v2: typed kinds; values unchanged.",
+    "jurisdiction": "TH-10"
   },
   "rules": [
     {
@@ -20,13 +21,13 @@
       "edge": "all",
       "heightBand": [
         23,
-        9999
+        null
       ],
-      "value": 6.0,
       "unit": "m",
       "clause": "MR 33: fire access around high-rise, modelled as 6 m from every boundary",
       "source": null,
-      "verified": "to-verify"
+      "verified": "to-verify",
+      "distance": 6
     },
     {
       "id": "highrise_access",
@@ -34,14 +35,14 @@
       "kind": "access",
       "tiers": [
         {
-          "gfaMax": 30000,
-          "minFrontage": 12.0,
-          "minRoad": 10.0
+          "floorAreaMax": 30000,
+          "minFrontage": 12,
+          "minRoad": 10
         },
         {
-          "gfaMax": 1000000000000.0,
-          "minFrontage": 12.0,
-          "minRoad": 18.0
+          "floorAreaMax": null,
+          "minFrontage": 12,
+          "minRoad": 18
         }
       ],
       "clause": "MR 33 Art. 2",
@@ -51,17 +52,19 @@
     {
       "id": "open_land_residential",
       "label": "Open land, high-rise residential",
-      "kind": "min",
+      "kind": "ratio-min",
       "value": 0.3,
       "unit": "x plot area",
       "appliesTo": {
         "buildingType": [
           "condo"
-        ]
+        ],
+        "class": "highrise"
       },
       "clause": "High-rise residential: 30% of the plot left open",
       "source": "https://www.bangkokpost.com/business/news/1676200/high-rises-skirt-law-to-spring-up-in-narrow-sois",
-      "verified": "secondary"
+      "verified": "secondary",
+      "of": "plotArea"
     }
   ]
 }

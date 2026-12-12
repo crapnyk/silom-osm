@@ -1,7 +1,7 @@
 {
   "manifest": {
     "id": "bkk-plan",
-    "version": "2556.0.0",
+    "version": "2556.0.1",
     "instrument": "Ministerial Regulation enforcing the Bangkok Comprehensive Plan B.E. 2556 (2013)",
     "status": "in-force",
     "effectiveFrom": "2013-05-16",
@@ -10,7 +10,8 @@
     "sources": [
       "https://so05.tci-thaijo.org/index.php/sarasatr/article/download/250088/172130/924199"
     ],
-    "changelog": "Zone P.5 (commercial, Silom) only."
+    "changelog": "Zone P.5 (commercial, Silom) only. Rule format v2: typed kinds; values unchanged.",
+    "jurisdiction": "TH-10"
   },
   "rules": [
     {
@@ -19,12 +20,13 @@
       "appliesTo": {
         "zone": "P5"
       },
-      "kind": "max",
-      "value": 10.0,
+      "kind": "ratio-max",
+      "value": 10,
       "unit": "x plot area",
       "clause": "BCP 2556, zone P.5",
       "source": "https://so05.tci-thaijo.org/index.php/sarasatr/article/download/250088/172130/924199",
-      "verified": "secondary"
+      "verified": "secondary",
+      "of": "plotArea"
     },
     {
       "id": "osr",
@@ -32,12 +34,13 @@
       "appliesTo": {
         "zone": "P5"
       },
-      "kind": "min",
+      "kind": "ratio-min",
       "value": 0.04,
       "unit": "x total floor area",
       "clause": "BCP 2556, zone P.5",
       "source": null,
-      "verified": "to-verify"
+      "verified": "to-verify",
+      "of": "floorArea"
     },
     {
       "id": "use",
@@ -45,15 +48,15 @@
       "appliesTo": {
         "zone": "P5"
       },
-      "kind": "allowed",
-      "value": [
+      "kind": "uses-allowed",
+      "clause": "BCP 2556, zone P.5 use table",
+      "source": null,
+      "verified": "to-verify",
+      "uses": [
         "condo",
         "office",
         "hotel"
-      ],
-      "clause": "BCP 2556, zone P.5 use table",
-      "source": null,
-      "verified": "to-verify"
+      ]
     }
   ]
 }
