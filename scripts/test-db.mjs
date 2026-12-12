@@ -6,6 +6,7 @@ import fs from 'node:fs';
 // read API, the security model, pack immutability and scenario constraints. Run: node scripts/test-db.mjs
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { SUPERSEDE_PREVIOUS_SQL } from './lib/pack-sql.mjs';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const db = new PGlite({ extensions: { postgis, pgcrypto } });
 const ok = (m) => console.log('OK  ', m), bad = (m) => { console.log('FAIL', m); process.exitCode = 1; };
@@ -64,6 +65,17 @@ await db.exec('reset role');
 try { await db.query(`update rules.rule_pack_version set content='{}' where pack_id='bkk-plan'`); bad('edit published pack allowed'); } catch (e) { ok('editing a published pack refused: ' + e.message); }
 try { await db.query(`delete from rules.rule_pack_version where pack_id='bkk-plan'`); bad('delete allowed'); } catch (e) { ok('deleting a published pack refused'); }
 await db.query(`insert into rules.rule_pack_version (pack_id, version, status, content, content_hash) values ('bkk-plan','9999.0.0','in-force','{}','x')`).then(() => bad('two in-force allowed'), () => ok('second in-force version refused'));
+// a re-issue with the same start date (format change, values unchanged) supersedes the previous version
+{
+  const prev = (await db.query(`select version, effective_from from rules.rule_pack_version where pack_id='bkk-plan' and status='in-force'`)).rows[0];
+  const from = prev.effective_from instanceof Date ? prev.effective_from.toISOString().slice(0, 10) : String(prev.effective_from);
+  try {
+    await db.query(SUPERSEDE_PREVIOUS_SQL, ['bkk-plan', '9999.0.1-reissue', from]);
+    await db.query(`insert into rules.rule_pack_version (pack_id, version, status, effective_from, content, content_hash) values ('bkk-plan','9999.0.1-reissue','in-force',$1,'{}','r')`, [from]);
+    const old = (await db.query(`select status, effective_to >= effective_from as ordered from rules.rule_pack_version where pack_id='bkk-plan' and version=$1`, [prev.version])).rows[0];
+    old.status === 'superseded' && old.ordered ? ok(`same-date re-issue supersedes ${prev.version} with a valid end date`) : bad('re-issue ' + JSON.stringify(old));
+  } catch (e) { bad('same-date re-issue: ' + e.message); }
+}
 const au = (await db.query(`select action, count(*)::int n from app.audit_log group by 1`)).rows; ok('audit_log: ' + JSON.stringify(au));
 // --- scenario round trip as service role
 await db.exec(`insert into auth.users values ('00000000-0000-0000-0000-000000000001')`);

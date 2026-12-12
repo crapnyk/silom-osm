@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { SUPERSEDE_PREVIOUS_SQL } from './lib/pack-sql.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'rules');
 const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(',')}]`
@@ -70,8 +71,7 @@ try {
     if (cur && cur.content_hash === hash) { console.log(`= ${m.id}@${m.version} unchanged`); continue; }
     if (cur && cur.status !== 'draft') throw new Error(`${m.id}@${m.version} is ${cur.status} and its content changed: give it a new version number`);
     if (m.status === 'in-force') {
-      await db.query(`update rules.rule_pack_version set status = 'superseded', effective_to = coalesce(effective_to, $3::date - 1)
-                      where pack_id = $1 and status = 'in-force' and version <> $2`, [m.id, m.version, m.effectiveFrom || new Date().toISOString().slice(0, 10)]);
+      await db.query(SUPERSEDE_PREVIOUS_SQL, [m.id, m.version, m.effectiveFrom || new Date().toISOString().slice(0, 10)]);
     }
     const args = [m.id, m.version, m.status, m.effectiveFrom || null, m.effectiveTo || null, JSON.stringify(pack), hash, JSON.stringify(m.sources || []), m.changelog || null];
     if (cur) {
