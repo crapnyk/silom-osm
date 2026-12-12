@@ -26,7 +26,7 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
 - `apps/web/` Vite + React + MapLibre; calls the API and renders runs; no engine code in the bundle
 - `apps/api/` Node API bundled with esbuild: Router, container.ts (composition root), feature folders
   (designs, rulesets, zones, programs, context, frontages). Supabase anon key only, no `app` writes.
-  `RULES_SOURCE=file` reads rules/ and rules/zones locally (needed until v2 packs are published)
+  `RULES_SOURCE=file` reads rules/ and rules/zones locally (offline runs)
 
 ## Status (Sat 12 Dec, initial web/API vertical slice)
 - M0 data pipeline: DONE. M1 engine: 10/10 acceptance tests pass (`npm test`).
@@ -46,7 +46,7 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
 - 12 Dec restructure: engine 3.0.0 in packages (core removed); output identical to engine 2.0 on 16 plot cases.
   Routes: GET /healthz, /v1/programs, /v1/rulesets, /v1/rulesets/:pack/:version, POST /v1/designs, GET
   /v1/designs/:id (runs kept in memory only), POST /v1/zones/lookup, /v1/frontages/lookup, GET /v1/context/tiles/:z/:x/:y.
-  Live packs are still v1 format: push to main publishes v2 before RULES_SOURCE=supabase works.
+  v2 packs published to live Supabase (12 Dec, run 48944797474); the API reads them by default.
 - Current checks: 37 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production deployment has not been verified.
 
