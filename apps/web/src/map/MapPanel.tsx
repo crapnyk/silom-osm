@@ -12,6 +12,8 @@ export type ViewBounds = [number, number, number, number]; // west, south, east,
 const CONTEXT_MIN_ZOOM = 14, CONTEXT_MAX_ZOOM = 16;
 /** Context building opacity: see-through while browsing, fainter once a plot is in focus. */
 const CONTEXT_OPACITY = { browse: 0.55, focus: 0.22 };
+const CONTEXT_RETRY_BASE_MS = 2000; // first refetch of failed 3D context tiles; doubles per failure
+const CONTEXT_RETRY_MAX_MS = 30000;
 const FLY = { padding: 110, maxZoom: 17.3, pitch: 58, duration: 1100, essential: true } as const;
 // OSM standard tiles, muted in the layer paint below so plots and massing carry the colour. A keyed light basemap
 // (e.g. CARTO Positron or MapTiler) can be set with VITE_BASE_TILE_URL and VITE_BASE_TILE_ATTRIBUTION.
@@ -212,23 +214,32 @@ export default function MapPanel(props: MapPanelProps) {
     const emitView = () => { const b = map.getBounds(); latest.current.onViewChange([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); };
     map.on('load', emitView);
     map.on('moveend', emitView);
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     if (contextEnabled) {
       // Only failures of the 3D context source count: basemap tile hiccups and requests cancelled by panning are not
-      // errors the user can act on. The warning clears as soon as context tiles load again.
-      let failing = false;
+      // errors the user can act on. MapLibre never retries a failed tile, so failed context tiles are refetched with
+      // backoff; the warning shows only when a retry fails too (a brief API restart stays silent) and clears on success.
+      let failures = 0;
       map.on('error', (e: maplibregl.ErrorEvent & { sourceId?: string }) => {
         const err = e.error as (Error & { status?: number }) | undefined;
         if (e.sourceId !== 'context' || err?.name === 'AbortError') return;
-        failing = true;
-        onMapError(`3D context tiles failed${err?.status ? ` (HTTP ${err.status})` : ''}. Buildings may be missing; check the API and Supabase.`);
+        if (failures > 0) onMapError(`3D context tiles failed${err?.status ? ` (HTTP ${err.status})` : ''}. Buildings may be missing; retrying. Check the API and Supabase if this stays.`);
+        if (retryTimer === undefined) {
+          const delay = Math.min(CONTEXT_RETRY_MAX_MS, CONTEXT_RETRY_BASE_MS * 2 ** failures);
+          failures += 1;
+          retryTimer = setTimeout(() => { retryTimer = undefined; map.refreshTiles('context'); }, delay);
+        }
       });
       map.on('data', (e: maplibregl.MapDataEvent & { sourceId?: string; tile?: unknown }) => {
-        if (failing && e.dataType === 'source' && e.sourceId === 'context' && e.tile) { failing = false; onMapError(''); }
+        if (failures > 0 && e.dataType === 'source' && e.sourceId === 'context' && e.tile) { failures = 0; onMapError(''); }
       });
     }
     mapRef.current = map;
 
-    return () => { popup.remove(); markers.current.forEach((m) => m.remove()); map.remove(); mapRef.current = null; };
+    return () => {
+      clearTimeout(retryTimer);
+      popup.remove(); markers.current.forEach((m) => m.remove()); map.remove(); mapRef.current = null;
+    };
   }, [contextEnabled, onMapError]);
 
   // the outer box positions the map: maplibre-gl.css sets the map element itself to position: relative
