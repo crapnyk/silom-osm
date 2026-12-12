@@ -17,16 +17,16 @@ type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 /* ---------- Button ---------- */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-all disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold tracking-tight transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        primary: 'bg-zinc-900 text-white shadow-sm hover:bg-zinc-800 active:bg-zinc-950',
-        accent: 'bg-brand-600 text-white shadow-sm shadow-brand-600/25 hover:bg-brand-700',
-        secondary: 'border border-zinc-200 bg-white text-zinc-900 shadow-xs hover:bg-zinc-50',
+        primary: 'bg-ink text-white shadow-sm hover:bg-zinc-800',
+        accent: 'bg-brand-600 text-white shadow-md shadow-brand-600/30 hover:bg-brand-700',
+        secondary: 'border-2 border-ink bg-white text-ink hover:bg-zinc-50',
         ghost: 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900',
       },
-      size: { sm: 'h-8 px-3 text-xs', md: 'h-9 px-4 text-sm', lg: 'h-10 px-5 text-sm' },
+      size: { sm: 'h-8 px-3 text-xs', md: 'h-10 px-4 text-sm', lg: 'h-12 px-6 text-[15px]' },
       block: { true: 'w-full' },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },
@@ -56,10 +56,10 @@ export function Badge({ tone = 'neutral', children, dashed = false }: { tone?: T
 /* ---------- Card ---------- */
 export function Card({ children, title, actions, className }: { children: ReactNode; title?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-xl border border-zinc-200 bg-white p-4 shadow-xs', className)}>
+    <section className={cn('rounded-2xl border border-zinc-900/10 bg-white p-5', className)}>
       {(title || actions) && (
         <header className="mb-3 flex items-center justify-between gap-2">
-          {title && <h3 className="text-sm font-semibold tracking-tight">{title}</h3>}
+          {title && <h3 className="text-[15px] font-bold tracking-tight">{title}</h3>}
           {actions}
         </header>
       )}
@@ -71,9 +71,9 @@ export function Card({ children, title, actions, className }: { children: ReactN
 /* ---------- Stat ---------- */
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="min-w-0 rounded-lg border border-zinc-200 bg-white px-3 py-2.5">
-      <div className="text-[11px] font-medium text-zinc-500">{label}</div>
-      <div className="mt-0.5 truncate font-mono text-[15px] font-semibold tracking-tight tabular-nums">{value}</div>
+    <div className="min-w-0 rounded-xl border border-zinc-900/10 bg-white px-3.5 py-3">
+      <div className="eyebrow truncate text-[10px] text-zinc-500">{label}</div>
+      <div className="display mt-1.5 truncate text-[22px] tabular-nums">{value}</div>
       {hint && <div className="mt-0.5 truncate text-[11px] text-zinc-400">{hint}</div>}
     </div>
   );
@@ -119,13 +119,13 @@ export function Stepper({ steps, onSelect }: { steps: StepItem[]; onSelect: (id:
           <button type="button" disabled={s.state === 'locked'} aria-current={s.state === 'current' ? 'step' : undefined} onClick={() => onSelect(s.id)}
             className="group flex items-center gap-2 rounded-full py-1 pr-2 disabled:cursor-not-allowed">
             <span className={cn('grid size-6 place-items-center rounded-full text-[11px] font-semibold transition-all',
-              s.state === 'current' && 'bg-zinc-900 text-white ring-4 ring-zinc-900/10',
+              s.state === 'current' && 'bg-ink text-white ring-4 ring-brand-500/25',
               s.state === 'done' && 'bg-brand-600 text-white',
               s.state === 'open' && 'border border-zinc-300 bg-white text-zinc-700 group-hover:border-zinc-400',
               s.state === 'locked' && 'border border-zinc-200 bg-zinc-50 text-zinc-400')}>
               {s.state === 'done' ? <Check className="size-3.5" strokeWidth={3} /> : s.id}
             </span>
-            <span className={cn('text-xs font-medium', s.state === 'current' ? 'text-zinc-900' : s.state === 'locked' ? 'text-zinc-400' : 'text-zinc-600')}>{s.label}</span>
+            <span className={cn('text-xs font-semibold', s.state === 'current' ? 'text-ink' : s.state === 'locked' ? 'text-zinc-400' : 'text-zinc-600')}>{s.label}</span>
           </button>
           {i < steps.length - 1 && <span className={cn('mx-1 h-px flex-1', s.state === 'done' ? 'bg-brand-600' : 'bg-zinc-200')} />}
         </li>

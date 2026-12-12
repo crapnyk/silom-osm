@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
-/* ---------- Theme: neutral zinc surfaces, one brand blue, Geist type ---------- */
+/* ---------- Theme: bold and editorial. Warm paper, near-black ink, one orange-red accent, heavy Geist type ---------- */
 @theme {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
-  --color-brand-50: oklch(0.97 0.014 254);
-  --color-brand-100: oklch(0.93 0.032 256);
-  --color-brand-200: oklch(0.88 0.06 254);
-  --color-brand-500: oklch(0.62 0.19 259);
-  --color-brand-600: oklch(0.55 0.22 263);
-  --color-brand-700: oklch(0.49 0.22 264);
+  --color-brand-50: oklch(0.97 0.02 45);
+  --color-brand-100: oklch(0.93 0.05 45);
+  --color-brand-200: oklch(0.87 0.09 43);
+  --color-brand-500: oklch(0.68 0.2 38);
+  --color-brand-600: oklch(0.62 0.21 35);
+  --color-brand-700: oklch(0.54 0.19 33);
+  --color-ink: #0b0b0c;
+  --color-paper: #f7f5f0;
   --color-massing: #f08a4b;
   --color-envelope: #4f9fb8;
   --shadow-float: 0 1px 2px rgb(9 9 11 / 0.04), 0 8px 24px -4px rgb(9 9 11 / 0.12);
@@ -19,11 +21,15 @@
 
 @layer base {
   html, body, #root { height: 100%; }
-  body { @apply bg-zinc-50 font-sans text-zinc-900 antialiased; font-feature-settings: "ss01", "cv11"; min-width: 360px; }
+  body { @apply bg-paper font-sans text-ink antialiased; font-feature-settings: "ss01", "cv11"; min-width: 360px; }
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
   ::selection { @apply bg-brand-100; }
 }
+
+/* Display type: heavy, tight, for step titles and hero numbers */
+.display { font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 
 /* Thin, quiet scrollbars in panels */
 .scroll-quiet { scrollbar-width: thin; scrollbar-color: var(--color-zinc-300) transparent; }

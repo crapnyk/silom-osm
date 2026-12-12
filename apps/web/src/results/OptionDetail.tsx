@@ -46,7 +46,7 @@ export function OptionDetail({ result, scheme, plot, frontages, entry, tweaks, o
     <div className="grid min-w-0 gap-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold tracking-tight">{scheme.name}</h3>
+          <h3 className="display text-[28px]">{scheme.name}</h3>
           <p className="mt-1 text-xs leading-relaxed text-zinc-500">{scheme.summary}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

@@ -34,28 +34,30 @@ interface OptionsPanelProps {
 const n = (v: number) => Math.round(v).toLocaleString();
 
 function Figure({ value, unit }: { value: string; unit: string }) {
-  return <span className="min-w-0"><span className="block font-mono text-[15px] font-semibold tracking-tight tabular-nums text-zinc-900">{value}</span><span className="text-[11px] text-zinc-500">{unit}</span></span>;
+  return <span className="min-w-0"><span className="block text-[17px] font-extrabold tracking-[-0.03em] tabular-nums text-ink">{value}</span><span className="eyebrow text-[9.5px] text-zinc-500">{unit}</span></span>;
 }
 
 function OptionCard({ scheme, regimeName, recommended, plot, frontages, active, onSelect }:
   { scheme: Scheme; regimeName: string; recommended: boolean; plot: LonLat[]; frontages: Frontage[]; active: boolean; onSelect: (id: string) => void }) {
   return (
     <button onClick={() => onSelect(scheme.id)} aria-pressed={active}
-      className={cn('grid w-full grid-cols-[88px_1fr] gap-3.5 rounded-xl border bg-white p-3 text-left transition-all',
-        active ? 'border-zinc-900 ring-4 ring-zinc-900/5' : 'border-zinc-200 hover:border-zinc-300 hover:shadow-[var(--shadow-float)]')}>
+      className={cn('grid w-full grid-cols-[88px_1fr] gap-4 rounded-2xl border-2 bg-white p-3.5 text-left transition-all',
+        active ? 'border-ink shadow-[6px_6px_0_0] shadow-brand-600' : 'border-zinc-900/10 hover:border-zinc-900/40 hover:-translate-y-0.5')}>
       <PlanDrawing plot={plot} frontages={frontages} scheme={scheme} />
       <span className="grid min-w-0 content-start gap-2">
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold tracking-tight">{scheme.name}</span>
-            <span className="block truncate text-[11px] text-zinc-500">{regimeName}</span>
+            <span className="block truncate text-[17px] font-extrabold tracking-[-0.03em]">{scheme.name}</span>
+            <span className="eyebrow mt-0.5 block text-[9.5px] leading-snug text-zinc-500">{regimeName}</span>
           </span>
           {recommended && <Badge tone="info"><Sparkles className="size-3" />Most area</Badge>}
         </span>
-        <span className="grid grid-cols-4 gap-2">
+        <span className="block">
+          <span className="display block text-[34px] tabular-nums">{n(scheme.gfaM2)}<span className="ml-1 text-sm font-bold tracking-normal text-zinc-400">m² floor area</span></span>
+        </span>
+        <span className="grid grid-cols-3 gap-2">
           <Figure value={String(scheme.floors.length)} unit="floors" />
           <Figure value={`${scheme.heightM.toFixed(0)} m`} unit="tall" />
-          <Figure value={n(scheme.gfaM2)} unit="m² GFA" />
           <Figure value={scheme.units !== null ? n(scheme.units) : '—'} unit="units" />
         </span>
         <span className="flex items-center justify-between gap-2 border-t border-zinc-100 pt-2 text-[11px] text-zinc-500">

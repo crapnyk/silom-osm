@@ -148,21 +148,21 @@ export default function App() {
 
   return (
     <main className="flex h-full flex-col">
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-5">
+      <header className="flex h-14 shrink-0 items-center justify-between bg-ink px-5 text-white">
         <div className="flex items-center gap-3">
-          <span className="grid size-8 place-items-center rounded-lg bg-zinc-900 text-white shadow-sm"><Box className="size-4" /></span>
-          <div className="leading-tight">
-            <div className="text-sm font-semibold tracking-tight">Plot feasibility</div>
-            <div className="text-[11px] text-zinc-500">Silom · Bangkok · Zone P.5</div>
+          <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white"><Box className="size-4" strokeWidth={2.5} /></span>
+          <div className="flex items-baseline gap-3">
+            <div className="text-[17px] font-extrabold tracking-[-0.04em]">Plot feasibility</div>
+            <div className="eyebrow hidden text-[10px] text-zinc-400 sm:block">Silom · Bangkok · Zone P.5</div>
           </div>
         </div>
         <div className="flex items-center gap-3">
           {site && step > 2 && (
-            <span className="hidden items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 py-1 pl-2 pr-3 text-xs font-medium text-zinc-700 md:inline-flex">
-              <MapPin className="size-3.5 text-zinc-400" />{site.parcel.label}
+            <span className="hidden items-center gap-1.5 rounded-full bg-white/10 py-1 pl-2 pr-3 text-xs font-semibold text-white md:inline-flex">
+              <MapPin className="size-3.5 text-brand-500" />{site.parcel.label}
             </span>
           )}
-          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 px-3 py-1 text-xs text-zinc-600">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-zinc-300">
             <span className={cn('size-1.5 rounded-full', ready ? 'bg-emerald-500 shadow-[0_0_0_3px] shadow-emerald-500/20' : 'bg-amber-500')} />
             {ready ? 'Engine connected' : catalog.error ? 'Engine unavailable' : 'Connecting…'}
           </span>
@@ -170,13 +170,13 @@ export default function App() {
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[440px_minmax(0,1fr)]">
-        <aside className="z-10 order-2 flex min-h-0 flex-col border-r border-zinc-200 bg-zinc-50 md:order-1">
-          <div className="shrink-0 border-b border-zinc-200 bg-white px-5 pb-4 pt-4">
+        <aside className="z-10 order-2 flex min-h-0 flex-col border-r border-zinc-900/10 bg-paper md:order-1">
+          <div className="shrink-0 border-b border-zinc-900/10 bg-white px-5 pb-5 pt-4">
             <Stepper steps={stepItems(step, progress)} onSelect={(s) => goTo(s as StepId)} />
             <div className="mt-5 animate-in" key={step}>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600">Step {step} of {STEPS.length}</div>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight">{intro.title}</h2>
-              <p className="mt-1 text-[13px] leading-relaxed text-zinc-500">{intro.text}</p>
+              <div className="eyebrow text-brand-600">Step {step} / {STEPS.length}</div>
+              <h2 className="display mt-2 text-[34px]">{intro.title}</h2>
+              <p className="mt-2.5 text-[13.5px] leading-relaxed text-zinc-600">{intro.text}</p>
             </div>
           </div>
 
@@ -213,10 +213,10 @@ export default function App() {
             {errors.map((e) => <Alert key={e} tone="danger">{e}</Alert>)}
           </div>
 
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-200 bg-white px-5 py-3">
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-900/10 bg-white px-5 py-3">
             <Button variant="ghost" disabled={step === 1} onClick={() => setStep((step - 1) as StepId)}><ArrowLeft />Back</Button>
             {footer[step].next && (
-              <Button variant={step === 3 ? 'accent' : 'primary'} size="lg" disabled={footer[step].next!.disabled} onClick={footer[step].next!.onClick}>
+              <Button variant="accent" size="lg" disabled={footer[step].next!.disabled} onClick={footer[step].next!.onClick}>
                 {step === 3 && !design.running && <Sparkles />}{footer[step].next!.label}<ArrowRight />
               </Button>
             )}
