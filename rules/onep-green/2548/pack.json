@@ -1,0 +1,28 @@
+{
+  "manifest": {
+    "id": "onep-green",
+    "version": "2548.0.1",
+    "instrument": "ONEP EIA guideline: green area for residential buildings that need an EIA",
+    "status": "in-force",
+    "effectiveTo": null,
+    "supersedes": null,
+    "sources": [],
+    "changelog": "First version: green area per resident for condominiums of 80 units or more. Values, threshold and effective date to verify against the ONEP guideline.",
+    "jurisdiction": "TH"
+  },
+  "rules": [
+    {
+      "id": "green_area_residential",
+      "label": "Green area, residential (EIA)",
+      "kind": "green-area",
+      "perResidentM2": 1,
+      "groundShare": 0.5,
+      "minUnits": 80,
+      "unit": "m² per resident",
+      "appliesTo": { "buildingType": ["condo"] },
+      "clause": "ONEP EIA guideline: residential building of 80 units or more, 1 m² of green area per resident, at least half planted on the ground",
+      "source": null,
+      "verified": "to-verify"
+    }
+  ]
+}

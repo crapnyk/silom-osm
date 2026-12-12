@@ -8,6 +8,7 @@ export const TOPIC_TITLES: Record<RuleTopic, string> = {
   'open-space': 'Open ground and green area',
   setbacks: 'Setbacks and fire access',
   access: 'Road access',
+  parking: 'Parking',
   'building-class': 'Low-rise or high-rise',
 };
 export const TOPIC_ORDER = Object.keys(TOPIC_TITLES) as RuleTopic[];

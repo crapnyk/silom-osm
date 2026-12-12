@@ -21,7 +21,7 @@ export class RuleCompiler {
     });
     const { valid, ignored } = this.registry.partition(Object.values(ruleset.rules));
     const constraints = new ConstraintSet();
-    for (const { rule, handler } of valid) handler.compile(rule, plot.facts, constraints);
+    for (const { rule, handler } of valid) handler.compile(rule, plot.facts, constraints, input.program);
     return { ruleset, valid, ignored, constraints };
   }
 }

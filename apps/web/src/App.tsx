@@ -1,37 +1,49 @@
-// Screen layout and user input only. Every number shown comes from the API: site screens and design runs.
-// Flow: pick an empty plot -> check its roads -> compare building options -> explain and adjust one.
+// Screen layout, journey state and user input only. Every number shown comes from the API: site
+// screens and design runs. Journey: brief -> plot -> roads -> options -> details, one step at a time.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BBox, Frontage, LonLat } from '@massing/contracts';
 import { useCatalog } from './design/useCatalog';
 import { useDesignRun } from './design/useDesignRun';
-import { massingGeoJson, plotBounds } from './map/massing';
-import { AssumptionsPanel } from './plot/AssumptionsPanel';
-import { FrontageEditor, frontagesComplete } from './plot/FrontageEditor';
+import { MassingLegend, PlotLegend } from './map/MapOverlays';
+import { massingScene, plotBounds } from './map/massing';
+import { frontagesComplete } from './plot/FrontageEditor';
 import { OptionDetail } from './results/OptionDetail';
 import { OptionsPanel } from './results/OptionsPanel';
-import { RulePanel } from './results/RulePanel';
-import { TweakPanel, type Tweaks } from './results/TweakPanel';
-import { ViewSwitch, type View3d } from './results/ViewSwitch';
-import { SitePanel } from './sites/SitePanel';
-import { sitesGeoJson } from './sites/sites-layer';
+import type { Tweaks } from './results/TweakPanel';
+import { applySiteFilter, DEFAULT_FILTER, type SiteFilter } from './sites/site-filter';
+import { coverageGeoJson, sitesGeoJson } from './sites/sites-layer';
 import { useSites } from './sites/useSites';
-import { coverageGeoJson } from './sites/sites-layer';
+import { BriefStep } from './steps/BriefStep';
+import { PlotStep, type PlotMode } from './steps/PlotStep';
+import { RoadsStep } from './steps/RoadsStep';
+import { ArrowLeft, ArrowRight, Box, Layers3, MapPin, PenTool, Sparkles } from 'lucide-react';
+import { Alert, Button, cn, EmptyState, Spinner, Stepper } from './ui';
+import { STEPS, stepItems, furthestStep, type StepId } from './wizard/steps';
 
 const MapPanel = lazy(() => import('./map/MapPanel'));
 
-type Mode = 'pick' | 'draw';
 interface Plot { plot: LonLat[]; frontages: Frontage[] }
 
 const NO_TWEAKS: Tweaks = { program: {} };
 const TWEAK_SETTLE_MS = 400;
+const STEP_INTRO: Record<StepId, { title: string; text: string }> = {
+  1: { title: 'What do you want to build?', text: 'The building use sets floor heights, unit sizes and massing defaults.' },
+  2: { title: 'Choose a plot', text: 'Plots in view are graded against the zoning rules. Hover one on the map to see what it allows.' },
+  3: { title: 'Confirm the roads', text: 'Road width and access decide which height class and how much floor area the rules allow.' },
+  4: { title: 'Compare what you can build', text: 'Every option below is generated within the rules. Set your own height limit and pick one.' },
+  5: { title: 'Option details', text: 'Figures, the full checklist and the rules behind them.' },
+};
 
 export default function App() {
   const catalog = useCatalog();
   const design = useDesignRun();
-  const [mode, setMode] = useState<Mode>('pick');
+  const [step, setStep] = useState<StepId>(1);
+  const [mode, setMode] = useState<PlotMode>('pick');
   const [points, setPoints] = useState<LonLat[]>([]);
   const [frontages, setFrontages] = useState<Frontage[]>([]);
   const [siteId, setSiteId] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<SiteFilter>(DEFAULT_FILTER);
   const [drawing, setDrawing] = useState(false);
   const [mapError, setMapError] = useState('');
   const [buildingType, setBuildingType] = useState('');
@@ -39,65 +51,72 @@ export default function App() {
   const [designed, setDesigned] = useState<Plot | null>(null); // the plot and roads of the current result
   const [tweaks, setTweaks] = useState<Tweaks>(NO_TWEAKS);
   const [optionId, setOptionId] = useState<string | null>(null); // null: the recommended option
-  const [view3d, setView3d] = useState<View3d>('option');
+  const [showEnvelope, setShowEnvelope] = useState(true);
+  const [ruleHeightM, setRuleHeightM] = useState(0); // tallest the rules allow on this plot, before the builder's own cap
+  const [fitTo, setFitTo] = useState<BBox | null>(null); // where the camera flies
   const tweakTimer = useRef<number | undefined>(undefined);
 
-  const sites = useSites(viewBounds, buildingType, mode === 'pick');
+  const choosing = step <= 2 && mode === 'pick';
+  const sites = useSites(viewBounds, buildingType, choosing);
   const siteList = useMemo(() => sites.list?.sites ?? [], [sites.list]);
-  const siteFeatures = useMemo(() => sitesGeoJson(mode === 'pick' ? siteList : [], siteId), [mode, siteList, siteId]);
+  const shownSites = useMemo(() => applySiteFilter(siteList, filter), [siteList, filter]);
+  const site = siteList.find((s) => s.parcel.id === siteId) ?? null;
+  // while choosing, the filtered plots; afterwards only the chosen one stays on the map
+  const mapSites = useMemo(() => sitesGeoJson(choosing ? shownSites : site ? [site] : [], siteId), [choosing, shownSites, site, siteId]);
+  const coverage = useMemo(() => coverageGeoJson(choosing ? sites.list?.source.coverage ?? null : null), [choosing, sites.list]);
 
   const result = design.run?.result ?? null;
   const active = result ? result.schemes.find((s) => s.id === optionId) ?? result.schemes.find((s) => s.id === result.recommended) ?? result.schemes[0] ?? null : null;
-  const massing = useMemo(() => massingGeoJson(result, view3d === 'option' && active ? active.id : 'envelope'), [result, view3d, active]);
-  // where the camera goes: a new result's plot (once per plot, not per tweak) or the area the plots cover
-  const [fitTo, setFitTo] = useState<BBox | null>(null);
-  useEffect(() => { if (designed) setFitTo(plotBounds(designed.plot)); }, [designed]);
-  const coverage = useMemo(() => coverageGeoJson(mode === 'pick' ? sites.list?.source.coverage ?? null : null), [mode, sites.list]);
-  const entry = catalog.programs.find((p) => p.buildingType === buildingType);
+  const massing = useMemo(() => massingScene(result, active?.id ?? null, showEnvelope), [result, active, showEnvelope]);
 
   // default to the first building type the backend offers
   useEffect(() => {
     if (!buildingType && catalog.programs.length) setBuildingType(catalog.programs[0].buildingType);
   }, [catalog.programs, buildingType]);
 
+  // remember what the rules allow before any cap of the builder's own, so the height slider keeps its range
+  useEffect(() => {
+    if (!result || tweaks.maxHeightM !== undefined) return;
+    const heights = result.regimes.filter((r) => r.eligible).map((r) => r.heightCapM ?? r.envelopeHeightM);
+    setRuleHeightM(heights.length ? Math.max(...heights) : 0);
+  }, [result, tweaks.maxHeightM]);
+
   const { start, clear, setError } = design;
   const run = useCallback((target: Plot, t: Tweaks) => {
     void start({ ...target, buildingType, program: t.program, maxHeightM: t.maxHeightM });
   }, [start, buildingType]);
 
-  /** A new plot: forget the old result, options and tweaks, then design it. */
-  const designNew = useCallback((target: Plot) => {
-    clear();
-    setDesigned(target);
-    setTweaks(NO_TWEAKS);
-    setOptionId(null);
-    setView3d('option');
-    run(target, NO_TWEAKS);
-  }, [clear, run]);
+  const forgetResult = useCallback(() => { clear(); setDesigned(null); setTweaks(NO_TWEAKS); setOptionId(null); }, [clear]);
 
-  // Picking a site fills in its outline and suggested frontages; the user confirms roads before the run.
+  const generate = () => {
+    const target = { plot: points, frontages };
+    forgetResult();
+    setDesigned(target);
+    run(target, NO_TWEAKS);
+    setFitTo(plotBounds(points));
+    setStep(4);
+  };
+
+  // Picking a site fills in its outline and suggested frontages, flies to it and moves on to the roads.
   const selectSite = useCallback((id: string) => {
     if (sites.list?.validation.buildingContext !== 'checked') {
-      setError('Candidate plots can only be selected after live building-footprint validation. Draw a plot and verify it instead.');
+      setError('Plots can only be selected after live building-footprint validation. Draw a plot instead.');
       return;
     }
-    const site = siteList.find((s) => s.parcel.id === id);
-    if (!site) return;
+    const picked = siteList.find((s) => s.parcel.id === id);
+    if (!picked) return;
+    forgetResult();
     setSiteId(id);
-    setPoints(site.parcel.outline);
-    setFrontages(site.parcel.frontages);
-    if (site.screen.grade === 'not-buildable' || site.screen.grade === 'needs-review') {
-      clear();
-      setDesigned(null);
-      setError(`${site.parcel.label} cannot be run yet: ${site.screen.reason}`);
+    setPoints(picked.parcel.outline);
+    setFrontages(picked.parcel.frontages);
+    setFitTo(plotBounds(picked.parcel.outline));
+    if (picked.screen.grade === 'not-buildable' || picked.screen.grade === 'needs-review') {
+      setError(`${picked.parcel.label} cannot be designed: ${picked.screen.reason}`);
       return;
     }
-    clear();
-    setDesigned(null);
-    setTweaks(NO_TWEAKS);
-    setOptionId(null);
     setError('');
-  }, [siteList, sites.list, clear, setError]);
+    setStep(3);
+  }, [siteList, sites.list, forgetResult, setError]);
 
   const changeTweaks = (next: Tweaks) => {
     setTweaks(next);
@@ -105,176 +124,120 @@ export default function App() {
     if (designed) tweakTimer.current = window.setTimeout(() => run(designed, next), TWEAK_SETTLE_MS);
   };
 
-  const resetPlot = () => {
-    setDrawing(false);
-    setPoints([]);
-    setFrontages([]);
-    setSiteId(null);
-    setDesigned(null);
-    clear();
-  };
-
-  const switchMode = (next: Mode) => {
-    resetPlot();
-    setMode(next);
-  };
-
-  const finishPlot = () => {
-    if (points.length < 3) {
-      setError('Add at least three corners before finishing the plot.');
-      return;
-    }
-    setDrawing(false);
-    setError('');
-  };
+  const resetPlot = () => { setDrawing(false); setPoints([]); setFrontages([]); setSiteId(null); forgetResult(); };
 
   const ready = catalog.programs.length > 0;
   const hasPlot = points.length >= 3 && !drawing;
-  const canRun = ready && !design.running && hasPlot && frontagesComplete(frontages);
+  const plotBuildable = !site || site.screen.grade === 'high-rise' || site.screen.grade === 'low-rise';
+  const progress = { briefReady: ready && !!buildingType, plotReady: hasPlot && plotBuildable, hasResult: !!result && !!designed, hasOption: !!active };
+  const furthest = furthestStep(progress);
+  const canGenerate = progress.plotReady && frontages.length > 0 && frontagesComplete(frontages) && !design.running;
   const contextOn = catalog.health?.configured === true;
   const addPoint = useCallback((p: LonLat) => { setPoints((c) => [...c, p]); clear(); }, [clear]);
-  const activeRegime = result && active ? result.regimes.find((r) => r.id === active.regime) : undefined;
-  const journeyStep = result ? (Object.keys(tweaks.program).length > 0 || tweaks.maxHeightM !== undefined ? 5 : 4)
-    : hasPlot ? 3
-      : 2;
-  const journey = [
-    { n: 1, label: 'Use' },
-    { n: 2, label: 'Choose plot' },
-    { n: 3, label: 'Roads' },
-    { n: 4, label: 'Compare' },
-    { n: 5, label: 'Adjust' },
-  ];
+  const goTo = (s: StepId) => { if (s <= furthest) setStep(s); };
+
+  const footer: Record<StepId, { next?: { label: string; onClick: () => void; disabled: boolean } }> = {
+    1: { next: { label: 'Choose a plot', onClick: () => setStep(2), disabled: !progress.briefReady } },
+    2: { next: { label: 'Confirm roads', onClick: () => setStep(3), disabled: !progress.plotReady } },
+    3: { next: { label: design.running ? 'Generating…' : 'Generate options', onClick: generate, disabled: !canGenerate } },
+    4: { next: { label: 'View details', onClick: () => setStep(5), disabled: !active } },
+    5: {},
+  };
+  const intro = STEP_INTRO[step];
+  const errors = [catalog.error, design.error, mapError].filter(Boolean);
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
-        <div>
-          <p className="eyebrow">SILOM · BANGKOK</p>
-          <h1>Plot feasibility</h1>
+    <main className="flex h-full flex-col">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-5">
+        <div className="flex items-center gap-3">
+          <span className="grid size-8 place-items-center rounded-lg bg-zinc-900 text-white shadow-sm"><Box className="size-4" /></span>
+          <div className="leading-tight">
+            <div className="text-sm font-semibold tracking-tight">Plot feasibility</div>
+            <div className="text-[11px] text-zinc-500">Silom · Bangkok · Zone P.5</div>
+          </div>
         </div>
-        <div className="connection-state">
-          <span className={ready ? 'status-dot ready' : 'status-dot'} />
-          {ready ? 'Engine connected' : catalog.error ? 'Engine unavailable' : 'Connecting to engine'}
+        <div className="flex items-center gap-3">
+          {site && step > 2 && (
+            <span className="hidden items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 py-1 pl-2 pr-3 text-xs font-medium text-zinc-700 md:inline-flex">
+              <MapPin className="size-3.5 text-zinc-400" />{site.parcel.label}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 px-3 py-1 text-xs text-zinc-600">
+            <span className={cn('size-1.5 rounded-full', ready ? 'bg-emerald-500 shadow-[0_0_0_3px] shadow-emerald-500/20' : 'bg-amber-500')} />
+            {ready ? 'Engine connected' : catalog.error ? 'Engine unavailable' : 'Connecting…'}
+          </span>
         </div>
       </header>
 
-      <div className="workspace">
-        <aside className="panel">
-          <nav className="journey" aria-label="Feasibility journey">
-            {journey.map((step) => (
-              <div key={step.n} className={step.n === journeyStep ? 'journey-step active' : step.n < journeyStep ? 'journey-step complete' : 'journey-step'}>
-                <span>{step.n}</span>
-                <small>{step.label}</small>
-              </div>
-            ))}
-          </nav>
-
-          <section className="notice">
-            <strong>Early-stage estimate only</strong>
-            <p>
-              The P.5 boundary is approximate. Road widths are estimates until you confirm them,
-              and results cover modelled checks only. This is not a permit or a legal determination.
-            </p>
-          </section>
-
-          <section className="control-section">
-            <div className="section-heading">
-              <span className="step-number">1</span>
-              <div><h2>Choose a building use</h2><p>This sets the default floor, unit and massing assumptions.</p></div>
+      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[440px_minmax(0,1fr)]">
+        <aside className="z-10 order-2 flex min-h-0 flex-col border-r border-zinc-200 bg-zinc-50 md:order-1">
+          <div className="shrink-0 border-b border-zinc-200 bg-white px-5 pb-4 pt-4">
+            <Stepper steps={stepItems(step, progress)} onSelect={(s) => goTo(s as StepId)} />
+            <div className="mt-5 animate-in" key={step}>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600">Step {step} of {STEPS.length}</div>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight">{intro.title}</h2>
+              <p className="mt-1 text-[13px] leading-relaxed text-zinc-500">{intro.text}</p>
             </div>
-            <label className="field">
-              <span>Building use</span>
-              <select value={buildingType} disabled={design.running || !ready}
-                onChange={(e) => { setBuildingType(e.target.value); clear(); setDesigned(null); }}>
-                {catalog.programs.map((p) => <option key={p.buildingType} value={p.buildingType}>{p.label}</option>)}
-              </select>
-            </label>
-            <AssumptionsPanel entry={entry} />
-          </section>
+          </div>
 
-          {mode === 'pick' ? (
-            <section className="control-section">
-              <div className="section-heading">
-                <span className="step-number">1</span>
-                <div><h2>Pick an empty plot</h2><p>Empty plots in the map view with road access, graded against the rules. Green allows a high-rise.</p></div>
-              </div>
-              <SitePanel list={sites.list} loading={sites.loading} selectedId={siteId} onSelect={selectSite} onShowArea={(b) => setFitTo([...b])} />
-              {sites.error && <p className="error-message">{sites.error}</p>}
-              <button className="button quiet link-button" onClick={() => switchMode('draw')}>Draw your own plot instead</button>
-            </section>
-          ) : (
-            <section className="control-section">
-              <div className="section-heading">
-                <span className="step-number">1</span>
-                <div><h2>Draw the plot</h2><p>Click the map corners in order.</p></div>
-              </div>
-              <div className="button-row">
-                <button className="button primary" disabled={design.running} onClick={() => { setDrawing(true); clear(); }}>
-                  {drawing ? 'Drawing… click map' : 'Start drawing'}
-                </button>
-                <button className="button" onClick={finishPlot} disabled={!drawing || design.running}>Finish</button>
-                <button className="button quiet" onClick={resetPlot} disabled={design.running}>Clear</button>
-              </div>
-              <p className="input-hint">{points.length} corner{points.length === 1 ? '' : 's'} · {drawing ? 'click the map to add corners' : 'not drawing'}</p>
-              <button className="button quiet link-button" onClick={() => switchMode('pick')}>Back to empty plots</button>
-            </section>
-          )}
+          <div className="scroll-quiet grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto overflow-x-hidden px-5 py-5">
+            <div className="min-w-0 animate-in" key={step}>
+              {step === 1 && <BriefStep programs={catalog.programs} buildingType={buildingType} disabled={!ready}
+                onBuildingType={(t) => { setBuildingType(t); forgetResult(); }} />}
 
-          {hasPlot && (
-            <section className="control-section">
-              <div className="section-heading">
-                <span className="step-number">2</span>
-                <div><h2>Check the road frontages</h2><p>Road width and access decide what may be built. Confirm each width.</p></div>
-              </div>
-              <FrontageEditor frontages={frontages} edgeCount={points.length} disabled={design.running}
-                onChange={(next) => { setFrontages(next); clear(); setDesigned(null); }} />
-              <button className="button run-button" onClick={() => designNew({ plot: points, frontages })} disabled={!canRun}>
-                {design.running ? 'Calculating…' : 'Show building options'}
-              </button>
-            </section>
-          )}
+              {step === 2 && (
+                <PlotStep mode={mode} onMode={(m) => { resetPlot(); setMode(m); setDrawing(m === 'draw'); }}
+                  list={sites.list} shown={shownSites} filter={filter} loading={sites.loading} error={sites.error || (design.error && !result ? design.error : '')}
+                  selectedId={siteId} onFilter={setFilter} onSelect={selectSite} onHover={setHoverId} onShowArea={(b) => setFitTo([...b])}
+                  corners={points.length} drawing={drawing} onStartDrawing={() => { setDrawing(true); clear(); }}
+                  onFinishDrawing={() => { setDrawing(false); setStep(3); }} onClear={resetPlot} />
+              )}
 
-          {catalog.error && <p className="error-message">{catalog.error}</p>}
-          {design.error && <p className="error-message">{design.error}</p>}
-          {mapError && <p className="error-message">{mapError}</p>}
+              {step === 3 && <RoadsStep site={site} corners={points.length} frontages={frontages} disabled={design.running}
+                onChange={(next) => { setFrontages(next); forgetResult(); }} />}
 
-          {result && designed && (
-            <OptionsPanel result={result} plot={designed.plot} frontages={designed.frontages} activeId={active?.id ?? null}
-              onSelect={(id) => { setOptionId(id); setView3d('option'); }} />
-          )}
-          {result && designed && active && (
-            <TweakPanel entry={entry} program={result.program} tweaks={tweaks} disabled={false}
-              ruleHeightM={activeRegime?.heightCapM ?? activeRegime?.envelopeHeightM ?? active.heightM}
-              minHeightM={result.program.groundFloorM + result.program.floorToFloorM}
-              onChange={changeTweaks} />
-          )}
-          {design.running && result && <p className="input-hint">Updating options…</p>}
-          {result && designed && active && <OptionDetail result={result} scheme={active} plot={designed.plot} frontages={designed.frontages} />}
-          {result && <RulePanel result={result} />}
+              {step === 4 && (result && designed ? (
+                <OptionsPanel result={result} plot={designed.plot} frontages={designed.frontages} activeId={active?.id ?? null} running={design.running}
+                  heightLimitM={tweaks.maxHeightM} ruleHeightM={ruleHeightM || (active?.heightM ?? 0)}
+                  minHeightM={result.program.groundFloorM + result.program.floorToFloorM}
+                  onHeightLimit={(m) => changeTweaks({ ...tweaks, maxHeightM: m })}
+                  onSelect={(id) => setOptionId(id)} />
+              ) : design.running ? <div className="grid place-items-center py-16"><Spinner label="Generating options within the rules…" /></div>
+                : <EmptyState title="No options yet" action={<Button variant="primary" size="sm" onClick={() => setStep(3)}>Back to roads</Button>}>Confirm the roads and generate options.</EmptyState>)}
+
+              {step === 5 && result && designed && active && (
+                <OptionDetail result={result} scheme={active} plot={designed.plot} frontages={designed.frontages}
+                  entry={catalog.programs.find((p) => p.buildingType === buildingType)} tweaks={tweaks} onTweaks={changeTweaks} />
+              )}
+            </div>
+            {errors.map((e) => <Alert key={e} tone="danger">{e}</Alert>)}
+          </div>
+
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-200 bg-white px-5 py-3">
+            <Button variant="ghost" disabled={step === 1} onClick={() => setStep((step - 1) as StepId)}><ArrowLeft />Back</Button>
+            {footer[step].next && (
+              <Button variant={step === 3 ? 'accent' : 'primary'} size="lg" disabled={footer[step].next!.disabled} onClick={footer[step].next!.onClick}>
+                {step === 3 && !design.running && <Sparkles />}{footer[step].next!.label}<ArrowRight />
+              </Button>
+            )}
+          </footer>
         </aside>
 
-        <section className="map-panel">
-          {!hasPlot && (
-            <div className="map-guide" role="status">
-              <strong>{mode === 'pick' ? 'Start with a plot' : 'Draw a plot'}</strong>
-              <span>{mode === 'pick'
-                ? 'Choose a graded empty plot, then confirm its road edges.'
-                : 'Click the map to place each corner, then confirm the road edges.'}</span>
-            </div>
-          )}
-          {hasPlot && !result && (
-            <div className="map-guide compact">
-              <strong>Plot ready</strong>
-              <span>Confirm the road widths in the panel, then show building options.</span>
-            </div>
-          )}
-          <div className="map-label">
-            <span>3D CONTEXT</span>
-            <span>{contextOn ? 'Indicative context, not a survey' : 'Basemap only · 3D context needs Supabase'}</span>
+        <section className="relative order-1 min-h-[50vh] min-w-0 bg-zinc-200 md:order-2 md:min-h-0">
+          <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-2 rounded-lg border border-zinc-200/80 bg-white/90 px-2.5 py-1.5 text-[11px] shadow-[var(--shadow-float)] backdrop-blur-md">
+            <Layers3 className="size-3.5 text-zinc-500" /><span className="font-semibold text-zinc-800">3D context</span>
+            <span className="text-zinc-500">{contextOn ? 'Indicative, not a survey' : 'Basemap only · needs Supabase'}</span>
           </div>
-          {result && <ViewSwitch result={result} optionId={active?.id ?? null} view={view3d} onChange={setView3d} />}
-          <Suspense fallback={<div className="map-loading">Loading map…</div>}>
-            <MapPanel points={points} massing={massing} sites={siteFeatures} coverage={coverage} fitTo={fitTo} drawing={drawing} contextEnabled={contextOn}
+          {choosing && <PlotLegend />}
+          {result && step >= 4 && <MassingLegend result={result} scheme={active} showEnvelope={showEnvelope} onToggleEnvelope={setShowEnvelope} />}
+          {drawing && (
+            <div className="absolute bottom-8 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-[var(--shadow-float)] animate-in">
+              <PenTool className="size-3.5" />Click the map to add corners · <span className="font-mono">{points.length}</span> placed
+            </div>
+          )}
+          <Suspense fallback={<div className="absolute inset-0 grid place-items-center"><Spinner label="Loading map…" /></div>}>
+            <MapPanel points={points} massing={massing} sites={mapSites} coverage={coverage} hoverId={hoverId} showCorners={drawing || step === 3} focus={step >= 3}
+              fitTo={fitTo} drawing={drawing} contextEnabled={contextOn}
               onAddPoint={addPoint} onSelectSite={selectSite} onViewChange={setViewBounds} onMapError={setMapError} />
           </Suspense>
         </section>

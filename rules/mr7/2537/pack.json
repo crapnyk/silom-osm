@@ -1,0 +1,52 @@
+{
+  "manifest": {
+    "id": "mr7",
+    "version": "2537.0.1",
+    "instrument": "Ministerial Regulation No. 7 (1974) as amended by No. 41 (1994): parking for buildings in Bangkok",
+    "status": "in-force",
+    "effectiveFrom": "1994-01-01",
+    "effectiveTo": null,
+    "supersedes": null,
+    "sources": [],
+    "changelog": "First version: Bangkok parking ratios for condominium, office and hotel. Ratios and the effective date to verify against the Thai text.",
+    "jurisdiction": "TH-10"
+  },
+  "rules": [
+    {
+      "id": "parking_residential",
+      "label": "Parking, residential",
+      "kind": "parking",
+      "bases": [
+        { "per": "floorArea", "every": 120 },
+        { "per": "unit", "every": 1, "minUnitM2": 60 }
+      ],
+      "unit": "spaces",
+      "appliesTo": { "buildingType": ["condo"] },
+      "clause": "MR 7 as amended by MR 41, Bangkok: residential building, 1 space per 120 m² of floor area or 1 per unit of 60 m² or more, whichever is more",
+      "source": null,
+      "verified": "to-verify"
+    },
+    {
+      "id": "parking_office",
+      "label": "Parking, office",
+      "kind": "parking",
+      "bases": [{ "per": "floorArea", "every": 120 }],
+      "unit": "spaces",
+      "appliesTo": { "buildingType": ["office"] },
+      "clause": "MR 7 as amended by MR 41, Bangkok: office building, 1 space per 120 m² of floor area",
+      "source": null,
+      "verified": "to-verify"
+    },
+    {
+      "id": "parking_hotel",
+      "label": "Parking, hotel",
+      "kind": "parking",
+      "bases": [{ "per": "unit", "every": 5 }],
+      "unit": "spaces",
+      "appliesTo": { "buildingType": ["hotel"] },
+      "clause": "MR 7 as amended by MR 41, Bangkok: hotel, 1 space per 5 rooms",
+      "source": null,
+      "verified": "to-verify"
+    }
+  ]
+}

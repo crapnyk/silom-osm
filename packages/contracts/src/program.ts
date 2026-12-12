@@ -12,6 +12,11 @@ export const Program = z.object({
   unitM2: z.number().positive().nullable(),
   slabCoverage: z.number().gt(0).max(1), // stepped slab: ground-floor share of the buildable slice
   maxModelHeightM: z.number().positive(), // modelling ceiling where no rule caps height
+  personsPerUnit: z.number().positive().nullable(), // residents per unit, for per-resident rules
+  parkingM2PerSpace: z.number().positive(), // gross parking area per car: bay plus its share of aisles and ramps
+  basementCoverage: z.number().gt(0).max(1), // share of the plot a basement parking level covers
+  maxBasementLevels: z.number().int().min(0), // basement parking levels the design accepts
+  plantableShare: z.number().min(0).max(1), // share of open ground that can be planted (the rest is driveways, drop-off, fire access)
 });
 export type Program = z.infer<typeof Program>;
 

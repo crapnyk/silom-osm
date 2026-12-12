@@ -4,6 +4,8 @@ import type { IgnoredRule, ResolvedRule } from '@massing/contracts';
 import type { RuleKindHandler } from './handler';
 import { AccessHandler } from './handlers/access';
 import { CapHandler } from './handlers/cap';
+import { GreenAreaHandler } from './handlers/green-area';
+import { ParkingHandler } from './handlers/parking';
 import { RatioMaxHandler } from './handlers/ratio-max';
 import { RatioMinHandler } from './handlers/ratio-min';
 import { SetbackHandler } from './handlers/setback';
@@ -53,9 +55,11 @@ export function createDefaultRegistry(): RuleKindRegistry {
     .register(new UsesAllowedHandler())
     .register(new RatioMaxHandler())
     .register(new RatioMinHandler())
+    .register(new GreenAreaHandler())
     .register(new ThresholdHandler())
     .register(new CapHandler())
     .register(new SetbackHandler())
     .register(new SkyplaneHandler())
-    .register(new AccessHandler());
+    .register(new AccessHandler())
+    .register(new ParkingHandler());
 }

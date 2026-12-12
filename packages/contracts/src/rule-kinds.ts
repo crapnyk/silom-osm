@@ -41,6 +41,16 @@ export const SetbackRule = RuleBase.extend({
 export const SkyplaneRule = RuleBase.extend({ kind: z.literal('skyplane'), ratio: num.positive() });
 export const AccessRule = RuleBase.extend({ kind: z.literal('access'), tiers: z.array(AccessTier).min(1) });
 
+/** One car space for every `every` m² of floor area, or for every `every` units (only units of at least minUnitM2). */
+export const ParkingBasis = z.object({ per: z.enum(['floorArea', 'unit']), every: num.positive(), minUnitM2: num.positive().optional() });
+export type ParkingBasis = z.infer<typeof ParkingBasis>;
+/** Car spaces required: the largest number any basis asks. */
+export const ParkingRule = RuleBase.extend({ kind: z.literal('parking'), bases: z.array(ParkingBasis).min(1) });
+/** Green area per resident, a share of it on the ground; applies from minUnits units. */
+export const GreenAreaRule = RuleBase.extend({
+  kind: z.literal('green-area'), perResidentM2: num.positive(), groundShare: num.min(0).max(1), minUnits: z.number().int().min(0).optional(),
+});
+
 export type UsesAllowedRule = z.infer<typeof UsesAllowedRule>;
 export type RatioMaxRule = z.infer<typeof RatioMaxRule>;
 export type RatioMinRule = z.infer<typeof RatioMinRule>;
@@ -49,6 +59,8 @@ export type CapRule = z.infer<typeof CapRule>;
 export type SetbackRule = z.infer<typeof SetbackRule>;
 export type SkyplaneRule = z.infer<typeof SkyplaneRule>;
 export type AccessRule = z.infer<typeof AccessRule>;
+export type ParkingRule = z.infer<typeof ParkingRule>;
+export type GreenAreaRule = z.infer<typeof GreenAreaRule>;
 
 /** Every kind this version of the contracts defines, for pack validation in CI. */
 export const RULE_KIND_SCHEMAS = {
@@ -60,4 +72,6 @@ export const RULE_KIND_SCHEMAS = {
   setback: SetbackRule,
   skyplane: SkyplaneRule,
   access: AccessRule,
+  parking: ParkingRule,
+  'green-area': GreenAreaRule,
 } as const;

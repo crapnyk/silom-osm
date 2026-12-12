@@ -55,3 +55,15 @@ describe('3D massing', () => {
     expect(plotBounds([[0, 0], [1, 1]])).toBeNull();
   });
 });
+
+describe('3D scene of one option', () => {
+  it('draws the option inside its own height class envelope, or the option alone', async () => {
+    const { massingScene } = await import('../src/map/massing');
+    const scheme = result.schemes[0];
+    const both = massingScene(result, scheme.id, true).features.map((f) => f.properties!.kind);
+    expect(both.filter((k) => k === 'floor')).toHaveLength(scheme.floors.length);
+    expect(both).toContain('envelope');
+    const alone = massingScene(result, scheme.id, false).features.map((f) => f.properties!.kind);
+    expect(new Set(alone)).toEqual(new Set(['floor']));
+  });
+});

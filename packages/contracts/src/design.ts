@@ -31,7 +31,10 @@ const Pair = z.tuple([z.number(), z.number()]);
 const Polys = z.array(z.array(z.array(Pair))); // multipolygon of open rings, lon/lat
 
 export const Band = z.object({ z0: z.number(), z1: z.number(), polys: Polys });
-export const CheckRow = z.object({ rule: z.string(), check: z.string(), actual: z.string(), limit: z.string(), pass: z.boolean(), source: z.string() });
+export const CheckRow = z.object({
+  rule: z.string(), check: z.string(), actual: z.string(), limit: z.string(), pass: z.boolean(), source: z.string(),
+  advisory: z.boolean().optional(), // tests a design assumption, not the law: shown for review, does not fail the option
+});
 export const Floor = z.object({ level: z.number(), z0: z.number(), z1: z.number(), areaM2: z.number(), polys: Polys });
 export const GeneratorRef = z.object({ id: z.string(), version: z.string() });
 
@@ -75,7 +78,7 @@ export const Regime = z.object({
 });
 
 /** What part of a design a rule shapes; the UI groups rules by it. */
-export const RuleTopic = z.enum(['use', 'floor-area', 'height', 'open-space', 'setbacks', 'access', 'building-class']);
+export const RuleTopic = z.enum(['use', 'floor-area', 'height', 'open-space', 'setbacks', 'access', 'parking', 'building-class']);
 export type RuleTopic = z.infer<typeof RuleTopic>;
 
 export const RuleRow = z.object({

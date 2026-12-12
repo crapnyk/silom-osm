@@ -1,4 +1,5 @@
 export * from './format';
+export * from './assumptions';
 export * from './resolve';
 export * from './constraints';
 export * from './kinds/handler';

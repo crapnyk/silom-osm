@@ -3,7 +3,7 @@
 import type { DesignError, DesignResult, Regime, RegimeId, Scheme } from '@massing/contracts';
 import type { ClassBoundary } from '@massing/rules';
 import { toRaiNganWah } from '@massing/geometry';
-import { createDefaultRegistry, RuleKindRegistry } from '@massing/rules';
+import { createDefaultRegistry, RuleKindRegistry, unitCount } from '@massing/rules';
 import { SchemeChecker } from './checks/scheme-checker';
 import { CompiledRules, RuleCompiler } from './compile/rule-compiler';
 import { EnvelopeBuilder } from './envelope/envelope-builder';
@@ -89,7 +89,7 @@ export class DesignEngine {
 
     // Options: every form that suits each eligible regime, the selected regime first.
     const selected = plan.selected;
-    const checker = new SchemeChecker(plot, compiled, envelope, highrise.value);
+    const checker = new SchemeChecker(plot, compiled, envelope, highrise.value, program);
     const ordered = plan.regimes.filter((r) => r.eligible).sort((a, b) => Number(b.id === selected?.id) - Number(a.id === selected?.id));
     const schemes: Scheme[] = ordered.flatMap((regime) => {
       const high = regime.id === 'high';
@@ -107,7 +107,7 @@ export class DesignEngine {
       ok: true, engineVersion: ENGINE_VERSION, rulesetHash: compiled.ruleset.hash, packs: compiled.ruleset.packs, program,
       plotAreaM2: plot.areaM2, plotThai: toRaiNganWah(plot.areaM2),
       widestRoadM: plot.facts.widestRoadM, frontageOnWidestM: plot.facts.frontageOnWidestM,
-      rules: buildRuleTable(compiled.valid, plot.facts, selected), ignoredRules: compiled.ignored,
+      rules: buildRuleTable(compiled.valid, plot.facts, selected, program), ignoredRules: compiled.ignored,
       regimes: plan.regimes, selectedRegime: selected?.id ?? null, schemes, recommended: best?.id ?? null, ms: Math.round(now() - t0),
     };
   }
@@ -124,7 +124,7 @@ export class DesignEngine {
       gfaM2: stack.gfaM2, heightM: stack.heightM, footprintM2: foot, openSpaceM2: plot.areaM2 - foot,
       openSpaceRatio: plot.areaM2 ? (plot.areaM2 - foot) / plot.areaM2 : 0, far: plot.areaM2 ? stack.gfaM2 / plot.areaM2 : 0,
       typicalFloorM2: typicalPlate(stack), sellableM2: sellable,
-      units: program.unitM2 ? Math.floor(sellable / program.unitM2) : null, checks, pass: checks.every((x) => x.pass),
+      units: unitCount(stack.gfaM2, program), checks, pass: checks.every((x) => x.pass || x.advisory),
     };
   }
 }

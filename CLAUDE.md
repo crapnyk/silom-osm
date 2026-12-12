@@ -55,6 +55,11 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   best first; CachedZoneResolver decorator). Web opens on "Pick a site": graded parcels on the map + ranked
   list; picking one fills plot + suggested frontages (widths labelled as estimates) and runs the design.
   Drawing is the alternative path. Cold /v1/sites on Supabase ~8 s (250 zone_at calls), ~0.2 s warm.
+- 12 Dec parking + green area: rule kinds `parking` (rules/mr7/2537) and `green-area` (rules/onep-green/2548),
+  all values `to-verify`. Green area adds an open-ground need (options are drawn to comply); the parking row is
+  `advisory` (CheckRow.advisory: tests a design assumption, shown as "review", does not fail the option).
+  Program gained personsPerUnit, parkingM2PerSpace, basementCoverage, maxBasementLevels, plantableShare.
+  The new packs reach live Supabase only after a push (db.yml); until then run the API with RULES_SOURCE=file.
 - Current checks: 47 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production deployment has not been verified.
 

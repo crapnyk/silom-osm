@@ -36,6 +36,20 @@ export function massingGeoJson(result: DesignResult | null, view: MassingView): 
   return { type: 'FeatureCollection', features };
 }
 
+/** One option's floors, optionally inside the legal envelope of its own height class. */
+export function massingScene(result: DesignResult | null, schemeId: string | null, showEnvelope: boolean): FeatureCollection {
+  const features: Feature[] = [];
+  if (result) {
+    const scheme = result.schemes.find((s) => s.id === schemeId) ?? null;
+    if (showEnvelope || !scheme) {
+      const regime = result.regimes.find((r) => r.id === (scheme?.regime ?? result.selectedRegime));
+      for (const band of regime?.envelope ?? []) features.push(slab(band.polys, band.z0, band.z1, 'envelope', `${band.z0.toFixed(1)}–${band.z1.toFixed(1)} m`));
+    }
+    for (const floor of scheme?.floors ?? []) features.push(slab(floor.polys, floor.z0, floor.z1, 'floor', `Floor ${floor.level}`));
+  }
+  return { type: 'FeatureCollection', features };
+}
+
 /** [west, south, east, north] of a plot, for framing the camera. */
 export function plotBounds(points: [number, number][]): [number, number, number, number] | null {
   if (points.length < 3) return null;

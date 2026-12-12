@@ -1,8 +1,8 @@
 // Stage: the checklist for one design. Each rule's handler writes its own row; the engine
 // adds independent geometric checks that do not trust the generator.
-import type { CheckRow } from '@massing/contracts';
+import type { CheckRow, Program } from '@massing/contracts';
 import { area, difference, ringsSegDist, rings } from '@massing/geometry';
-import { fmt, type SchemeFacts } from '@massing/rules';
+import { fmt, unitCount, type SchemeFacts } from '@massing/rules';
 import type { CompiledRules } from '../compile/rule-compiler';
 import type { EnvelopeBuilder } from '../envelope/envelope-builder';
 import type { Plot } from '../plot/plot';
@@ -16,6 +16,7 @@ export class SchemeChecker {
     private readonly compiled: CompiledRules,
     private readonly envelope: EnvelopeBuilder,
     private readonly highriseHeightM: number,
+    private readonly program: Program,
   ) {
     this.byId = new Map(compiled.valid.map((v) => [v.rule.id, v.rule]));
   }
@@ -30,6 +31,7 @@ export class SchemeChecker {
     const facts: SchemeFacts = {
       heightM: stack.heightM, gfaM2: stack.gfaM2, openSpaceM2: this.plot.areaM2 - foot,
       highrise: stack.heightM >= this.highriseHeightM, lowRegime,
+      units: unitCount(stack.gfaM2, this.program), program: this.program,
     };
     const n = stack.floors.length;
     const rows: CheckRow[] = [{ rule: 'viable', check: 'At least one usable floor fits', actual: `${n} floors`, limit: '≥ 1', pass: n >= 1, source: this.source('viable') }];

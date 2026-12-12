@@ -1,93 +1,109 @@
-// The ranked list of screened sites in the map view. Every figure is from the API's screen.
-// First filter: empty ground with road access. Plots that fail it are listed apart, greyed.
+// The list of screened plots in the map view, with filters. Every figure is from the API's screen.
 import type { BBox, Site, SiteGrade, SiteList } from '@massing/contracts';
+import { ArrowRight, Building2, MapPinned, Ruler, SearchX } from 'lucide-react';
+import { Alert, Badge, Button, Checkbox, Chip, ChipCount, cn, EmptyState, Spinner } from '../ui';
 import { GRADE_STYLE, OCCUPANCY_WORDS } from './grades';
+import { SORT_LABELS, type SiteFilter, type SiteSort } from './site-filter';
 
 interface SitePanelProps {
   list: SiteList | null;
+  shown: Site[]; // the list after filters, in display order
+  filter: SiteFilter;
   loading: boolean;
   selectedId: string | null;
+  onFilter: (f: SiteFilter) => void;
   onSelect: (id: string) => void;
-  onShowArea: (bounds: BBox) => void; // move the map to where plots exist
+  onHover: (id: string | null) => void;
+  onShowArea: (bounds: BBox) => void;
 }
 
 const m2 = (v: number) => `${Math.round(v).toLocaleString()} m²`;
-const m = (v: number) => `${Math.round(v * 10) / 10} m`;
+const GRADES = Object.keys(GRADE_STYLE) as SiteGrade[];
 
-function SiteRow({ site, selected, disabled, onSelect }: { site: Site; selected: boolean; disabled: boolean; onSelect: (id: string) => void }) {
+function SiteRow({ site, selected, disabled, onSelect, onHover }: { site: Site; selected: boolean; disabled: boolean; onSelect: (id: string) => void; onHover: (id: string | null) => void }) {
   const { parcel, screen } = site;
-  const zoneCoverage = screen.zoneCoverage;
+  const style = GRADE_STYLE[screen.grade];
   return (
     <li>
-      <button className={selected ? 'site-row selected' : 'site-row'} disabled={disabled} onClick={() => onSelect(parcel.id)}>
-        <i style={{ background: GRADE_STYLE[screen.grade].color }} />
-        <span>
-          <strong>{parcel.label}{screen.groundEvidence === 'unmapped' && <em className="badge-unverified">Unverified</em>}</strong>
-          <small>
-            {m2(screen.plotAreaM2)} plot
-            {screen.road ? ` · ${m(screen.road.frontageM)} frontage on a ${m(screen.road.widestM)} road` : ' · no road frontage'}
-          </small>
-          {screen.maxFloorAreaM2 !== null && <small>Up to {m2(screen.maxFloorAreaM2)} of floor area</small>}
-          <small className="muted">
-            {screen.zone ? `Zone ${screen.zone}` : zoneCoverage ? `Zone status: ${zoneCoverage.status}` : 'Zone coverage not available'}
-            {zoneCoverage?.accuracy ? ` · ${zoneCoverage.accuracy} boundary` : ''}
-          </small>
-          <small className={screen.grade === 'high-rise' ? undefined : 'muted'}>{screen.reason}</small>
-          <small className="muted">{OCCUPANCY_WORDS[parcel.occupancy]}</small>
+      <button disabled={disabled} onClick={() => onSelect(parcel.id)}
+        onMouseEnter={() => onHover(parcel.id)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(parcel.id)} onBlur={() => onHover(null)}
+        className={cn('group flex w-full items-stretch overflow-hidden rounded-xl border bg-white text-left transition-all disabled:opacity-60',
+          selected ? 'border-zinc-900 ring-4 ring-zinc-900/5' : 'border-zinc-200 hover:border-zinc-300 hover:shadow-[var(--shadow-float)]')}>
+        <span className="w-1 shrink-0" style={{ background: style.color }} />
+        <span className="grid min-w-0 flex-1 gap-1.5 px-3.5 py-3">
+          <span className="flex items-center justify-between gap-2">
+            <span className="truncate text-[13px] font-semibold tracking-tight">{parcel.label}</span>
+            {screen.groundEvidence === 'unmapped' ? <Badge tone="warning" dashed>Unverified</Badge> : <ArrowRight className="size-4 shrink-0 text-zinc-300 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-500" />}
+          </span>
+          <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-zinc-500">
+            <span className="inline-flex items-center gap-1"><Building2 className="size-3.5 text-zinc-400" /><b className="font-mono font-semibold text-zinc-900">{screen.maxFloorAreaM2 !== null ? m2(screen.maxFloorAreaM2) : '—'}</b></span>
+            <span className="inline-flex items-center gap-1"><MapPinned className="size-3.5 text-zinc-400" /><b className="font-mono font-medium text-zinc-700">{m2(screen.plotAreaM2)}</b></span>
+            <span className="inline-flex items-center gap-1"><Ruler className="size-3.5 text-zinc-400" /><b className="font-mono font-medium text-zinc-700">{screen.road ? `${Math.round(screen.road.widestM * 10) / 10} m` : 'no road'}</b></span>
+          </span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500">
+            <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: style.color }}><i className="size-1.5 rounded-full" style={{ background: style.color }} />{style.label}</span>
+            <span>{OCCUPANCY_WORDS[parcel.occupancy]}</span>
+          </span>
+          {screen.grade !== 'high-rise' && <span className="text-[11px] leading-snug text-zinc-400">{screen.reason}</span>}
         </span>
       </button>
     </li>
   );
 }
 
-export function SitePanel({ list, loading, selectedId, onSelect, onShowArea }: SitePanelProps) {
-  if (!list) return <p className="input-hint">{loading ? 'Finding empty plots in view…' : 'Move the map to find empty plots.'}</p>;
-  const buildable = list.sites.filter((s) => s.screen.grade === 'high-rise' || s.screen.grade === 'low-rise');
-  const ruledOut = list.sites.filter((s) => s.screen.grade === 'needs-review' || s.screen.grade === 'not-buildable');
-  const validation = list.validation;
-  const canSelect = validation?.buildingContext === 'checked';
-  const validationNote = !validation
-    ? 'API version mismatch: restart the API to enable validated plot selection. You can draw a plot instead.'
-    : validation.buildingContext === 'checked'
-      ? `Building conflicts checked against OSM snapshot ${validation.snapshotId} (${validation.snapshotFetchedAt?.slice(0, 10)}); ${validation.excludedBuildingConflicts} overlapping candidates excluded.`
-      : validation.buildingContext === 'no-snapshot'
-        ? 'No active building snapshot is available. Candidate emptiness is unverified; draw and verify a plot instead.'
-        : 'Live building validation is unavailable. Candidate emptiness is unverified; draw and verify a plot instead.';
-  const counts = (Object.keys(GRADE_STYLE) as SiteGrade[]).map((g) => [g, list.sites.filter((s) => s.screen.grade === g).length] as const);
+export function SitePanel({ list, shown, filter, loading, selectedId, onFilter, onSelect, onHover, onShowArea }: SitePanelProps) {
+  if (!list) return <div className="grid place-items-center py-10">{loading ? <Spinner label="Finding plots in view…" /> : <EmptyState title="Move the map to find plots" />}</div>;
+  const canSelect = list.validation?.buildingContext === 'checked';
+  const count = (g: SiteGrade) => list.sites.filter((s) => s.screen.grade === g).length;
+  const toggleGrade = (g: SiteGrade) =>
+    onFilter({ ...filter, grades: filter.grades.includes(g) ? filter.grades.filter((x) => x !== g) : [...filter.grades, g] });
+
   return (
-    <div className="site-panel">
-      {list.source.kind !== 'cadastre' && (
-        <p className="source-note"><strong>{list.source.kind === 'mock' ? 'Mock plots.' : 'Estimated plots.'}</strong> {list.source.note}</p>
+    <div className="grid min-w-0 gap-3">
+      {!canSelect && (
+        <Alert tone="danger" title="Plots cannot be selected right now">
+          {list.validation?.buildingContext === 'no-snapshot' ? 'No building snapshot is available' : 'Live building validation is unavailable'}; plot emptiness cannot be checked. Draw a plot instead.
+        </Alert>
       )}
-      <p className={canSelect ? 'input-hint' : 'source-note'}>{validationNote}</p>
-      {list.source.kind === 'mock' && <p className="input-hint">These are approximate open-ground candidates, not legal parcel boundaries. OSM may omit buildings.</p>}
-      <div className="grade-legend">
-        {counts.map(([g, n]) => <span key={g}><i style={{ background: GRADE_STYLE[g].color }} />{GRADE_STYLE[g].label} · {n}</span>)}
-      </div>
-      <p className="input-hint">
-        {loading ? 'Updating…' : `${buildable.length} candidate plots with road access in view: land OSM maps as open (car park, construction, vacant) first, then most floor area. Plots marked Unverified only lack a mapped building.`}
-        {list.truncated && ' Zoom in to see every plot.'}
-      </p>
-      {!loading && list.sites.length === 0 && (
-        <div className="source-note">
-          <p>{list.source.coverage
-            ? `No ${list.source.kind === 'mock' ? 'mock ' : ''}plots in this view. Plots exist only inside the dashed outline on the map.`
-            : 'This plot source has no plots.'}</p>
-          {list.source.coverage && <button className="button quiet" onClick={() => onShowArea(list.source.coverage!)}>Back to the plot area</button>}
+
+      <div className="grid gap-2.5">
+        <div className="flex flex-wrap gap-1.5" aria-label="Filter by grade">
+          {GRADES.map((g) => (
+            <Chip key={g} on={filter.grades.includes(g)} swatch={GRADE_STYLE[g].color} onClick={() => toggleGrade(g)}>
+              {GRADE_STYLE[g].label} <ChipCount>{count(g)}</ChipCount>
+            </Chip>
+          ))}
         </div>
+        <div className="flex items-center justify-between gap-2">
+          <Checkbox checked={filter.verifiedOnly} onChange={(v) => onFilter({ ...filter, verifiedOnly: v })}>Verified open land only</Checkbox>
+          <select aria-label="Sort plots" value={filter.sort} onChange={(e) => onFilter({ ...filter, sort: e.target.value as SiteSort })}
+            className="h-8 rounded-lg border border-zinc-200 bg-white pl-2.5 pr-7 text-xs font-medium shadow-xs hover:border-zinc-300 focus:outline-none">
+            {(Object.keys(SORT_LABELS) as SiteSort[]).map((s) => <option key={s} value={s}>{SORT_LABELS[s]}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between text-xs text-zinc-500">
+        <span><b className="font-mono font-semibold text-zinc-900">{shown.length}</b> of {list.sites.length} plots in view{list.truncated && ' · zoom in for all'}</span>
+        {loading && <Spinner label="Updating" />}
+      </div>
+
+      {list.sites.length === 0 && !loading ? (
+        <EmptyState title="No plots in this view" icon={<MapPinned className="size-5" />}
+          action={list.source.coverage && <Button variant="primary" size="sm" onClick={() => onShowArea(list.source.coverage!)}>Go to the plot area</Button>}>
+          Plots exist only inside the dashed outline on the map.
+        </EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState title="No plots match these filters" icon={<SearchX className="size-5" />} />
+      ) : (
+        <ul className="grid min-w-0 gap-2">
+          {shown.map((s) => <SiteRow key={s.parcel.id} site={s} selected={s.parcel.id === selectedId} disabled={!canSelect} onSelect={onSelect} onHover={onHover} />)}
+        </ul>
       )}
-      <ul className="site-list">
-        {buildable.map((s) => <SiteRow key={s.parcel.id} site={s} selected={s.parcel.id === selectedId} disabled={!canSelect} onSelect={onSelect} />)}
-      </ul>
-      {ruledOut.length > 0 && (
-        <details className="ruled-out">
-          <summary>{ruledOut.length} ruled out or needing review</summary>
-          <ul className="site-list">
-            {ruledOut.map((s) => <SiteRow key={s.parcel.id} site={s} selected={s.parcel.id === selectedId} disabled={!canSelect} onSelect={onSelect} />)}
-          </ul>
-        </details>
-      )}
-      {list.source.licence && <p className="input-hint">{list.source.licence}</p>}
+      <p className="text-[11px] leading-relaxed text-zinc-400">
+        {list.source.kind === 'mock' && 'Demo plots: approximate open ground from OpenStreetMap, not legal parcel boundaries. '}
+        Unverified means OSM shows no building but does not tag the land as open; check on site. {list.source.licence}
+      </p>
     </div>
   );
 }

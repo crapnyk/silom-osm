@@ -12,7 +12,12 @@
       "efficiency": 0.72,
       "unitM2": 35,
       "slabCoverage": 0.6,
-      "maxModelHeightM": 400
+      "maxModelHeightM": 400,
+      "personsPerUnit": 2,
+      "parkingM2PerSpace": 30,
+      "basementCoverage": 0.8,
+      "maxBasementLevels": 3,
+      "plantableShare": 0.6
     },
     "tweaks": [
       {
@@ -51,6 +56,34 @@
         "step": 0.05,
         "percent": true,
         "help": "Share of the buildable area the stepped slab covers on the ground floor. Less coverage leaves more open ground."
+      },
+      {
+        "field": "maxBasementLevels",
+        "label": "Basement parking levels",
+        "unit": "levels",
+        "min": 0,
+        "max": 6,
+        "step": 1,
+        "help": "How many basement levels you are willing to dig for parking. Each level costs more, and deep basements need more ramp area."
+      },
+      {
+        "field": "parkingM2PerSpace",
+        "label": "Parking area per car",
+        "unit": "m²",
+        "min": 22,
+        "max": 40,
+        "step": 1,
+        "help": "Gross area per car space: the bay plus its share of aisles and ramps. Efficient layouts reach about 25 m², awkward plots 35 m² or more."
+      },
+      {
+        "field": "plantableShare",
+        "label": "Plantable open ground",
+        "unit": "%",
+        "min": 0.3,
+        "max": 0.9,
+        "step": 0.05,
+        "percent": true,
+        "help": "Share of the open ground that can be planted. The rest is driveways, drop-off and fire-engine access."
       }
     ]
   },
@@ -67,7 +100,12 @@
       "efficiency": 0.8,
       "unitM2": null,
       "slabCoverage": 0.6,
-      "maxModelHeightM": 400
+      "maxModelHeightM": 400,
+      "personsPerUnit": null,
+      "parkingM2PerSpace": 30,
+      "basementCoverage": 0.8,
+      "maxBasementLevels": 3,
+      "plantableShare": 0.6
     },
     "tweaks": [
       {
@@ -106,6 +144,24 @@
         "step": 0.05,
         "percent": true,
         "help": "Share of the buildable area the stepped slab covers on the ground floor. Less coverage leaves more open ground."
+      },
+      {
+        "field": "maxBasementLevels",
+        "label": "Basement parking levels",
+        "unit": "levels",
+        "min": 0,
+        "max": 6,
+        "step": 1,
+        "help": "How many basement levels you are willing to dig for parking. Each level costs more, and deep basements need more ramp area."
+      },
+      {
+        "field": "parkingM2PerSpace",
+        "label": "Parking area per car",
+        "unit": "m²",
+        "min": 22,
+        "max": 40,
+        "step": 1,
+        "help": "Gross area per car space: the bay plus its share of aisles and ramps. Efficient layouts reach about 25 m², awkward plots 35 m² or more."
       }
     ]
   },
@@ -122,7 +178,12 @@
       "efficiency": 0.65,
       "unitM2": 32,
       "slabCoverage": 0.6,
-      "maxModelHeightM": 400
+      "maxModelHeightM": 400,
+      "personsPerUnit": null,
+      "parkingM2PerSpace": 30,
+      "basementCoverage": 0.8,
+      "maxBasementLevels": 3,
+      "plantableShare": 0.6
     },
     "tweaks": [
       {
@@ -161,6 +222,24 @@
         "step": 0.05,
         "percent": true,
         "help": "Share of the buildable area the stepped slab covers on the ground floor. Less coverage leaves more open ground."
+      },
+      {
+        "field": "maxBasementLevels",
+        "label": "Basement parking levels",
+        "unit": "levels",
+        "min": 0,
+        "max": 6,
+        "step": 1,
+        "help": "How many basement levels you are willing to dig for parking. Each level costs more, and deep basements need more ramp area."
+      },
+      {
+        "field": "parkingM2PerSpace",
+        "label": "Parking area per car",
+        "unit": "m²",
+        "min": 22,
+        "max": 40,
+        "step": 1,
+        "help": "Gross area per car space: the bay plus its share of aisles and ramps. Efficient layouts reach about 25 m², awkward plots 35 m² or more."
       }
     ]
   }
