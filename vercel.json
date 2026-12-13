@@ -6,9 +6,12 @@
       "runtime": "node",
       "installCommand": "cd ../.. && npm ci",
       "buildCommand": "npm run build",
-      "entrypoint": "dist/vercel.mjs",
+      "entrypoint": "vercel.mjs",
       "functions": {
-        "dist/vercel.mjs": { "maxDuration": 60, "includeFiles": "dist/data/**" }
+        "vercel.mjs": {
+          "maxDuration": 60,
+          "includeFiles": "dist/**"
+        }
       }
     },
     "web": {
@@ -20,7 +23,17 @@
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } },
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ]
 }
