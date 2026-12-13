@@ -82,11 +82,11 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   family `custom`): as drawn (the exact shape, rising until the envelope cuts into it; ground breaches kept for the
   checklist) and fitted (cut to the envelope, shrunk for the garden). Web: FootprintCard on Options draws on the map
   (dashed ink outline), stored in Tweaks; chart shows it as ink squares.
-- 13 Dec deploy: all on Vercel via Build Output API. `npm run build:vercel` (scripts/build-vercel.mjs) writes .vercel/output:
-  web static (VITE_API_BASE_URL=/api) + one Node function (apps/api/src/vercel.ts, same createHandler as the local
-  server) at /api/*, with rules/ and the mock parcels copied beside it. Vercel env: SUPABASE_URL, SUPABASE_ANON_KEY.
-  CORS also accepts the server's own host (same-origin). Runs are in memory per function instance, so GET
-  /v1/designs/:id may miss on another instance. Verified locally with a Vercel-like router, not yet on Vercel.
+- 13 Dec deploy: Vercel services (beta), vercel.json at the repo root. `web` (apps/web, vite, built with
+  VITE_API_BASE_URL=/api) and `api` (apps/api, node; entrypoint dist/vercel.mjs bundled by build.mjs with rules/ and
+  the mock parcels in dist/data). Both public: /api/* -> api (gets the original path; vercel.ts strips /api), the
+  rest -> web. No bindings: the browser calls /api, the API calls only Supabase. Vercel env: SUPABASE_URL,
+  SUPABASE_ANON_KEY. Runs are in memory per instance. Verified locally with services-style routing, not on Vercel.
 - Current checks: 47 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production deployment has not been verified.
 

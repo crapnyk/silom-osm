@@ -1,6 +1,26 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build:vercel"
+  "services": {
+    "api": {
+      "root": "apps/api",
+      "runtime": "node",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "npm run build",
+      "entrypoint": "dist/vercel.mjs",
+      "functions": {
+        "dist/vercel.mjs": { "maxDuration": 60, "includeFiles": "dist/data/**" }
+      }
+    },
+    "web": {
+      "root": "apps/web",
+      "framework": "vite",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "VITE_API_BASE_URL=/api npm run build",
+      "outputDirectory": "dist"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
 }
