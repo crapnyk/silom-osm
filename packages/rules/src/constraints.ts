@@ -24,6 +24,10 @@ export interface EnvelopeLimit { ruleId: string; distance(edge: EdgeFacts, z: nu
 export interface GardenNeed { ruleId: string; needM2(floorAreaM2: number): number }
 /** Ground that must stay clear of building, as a band this wide inside every plot edge (e.g. a fire lane). */
 export interface GroundReserve { ruleId: string; label: string; widthM: number; scope: RegimeScope }
+/** Fire-escape stairs a building needs once it has this many floors (or is in the rule's class). */
+export interface FireEscapeNeed { ruleId: string; minStairs: number; maxTravelM: number; applies(floors: number, highrise: boolean): boolean }
+/** What a floor plan must provide for escape: the most stairs and the shortest travel distance any applicable rule asks. */
+export interface EscapeDemand { stairs: number; maxTravelM: number; ruleIds: string[] }
 /** A value that defines a building class (e.g. the high-rise height). */
 export interface ClassBoundary { ruleId: string; defines: BuildingClass; value: number }
 
@@ -36,6 +40,7 @@ export class ConstraintSet {
   readonly classes: ClassBoundary[] = [];
   readonly groundReserves: GroundReserve[] = [];
   readonly gardenNeeds: GardenNeed[] = [];
+  readonly fireEscapes: FireEscapeNeed[] = [];
 
   addGate(g: Gate) { this.gates.push(g); }
   addFloorAreaLimit(l: FloorAreaLimit) { this.floorAreaLimits.push(l); }
@@ -45,10 +50,18 @@ export class ConstraintSet {
   addClassBoundary(b: ClassBoundary) { this.classes.push(b); }
   addGroundReserve(r: GroundReserve) { this.groundReserves.push(r); }
   addGardenNeed(n: GardenNeed) { this.gardenNeeds.push(n); }
+  addFireEscape(n: FireEscapeNeed) { this.fireEscapes.push(n); }
 
   /** The largest garden any rule asks for at this floor area, or 0. */
   gardenNeedM2(floorAreaM2: number): number {
     return Math.max(0, ...this.gardenNeeds.map((n) => n.needM2(floorAreaM2)));
+  }
+
+  /** Escape stairs for a building of this many floors, or null when no rule asks for any. */
+  escapeDemand(floors: number, highrise: boolean): EscapeDemand | null {
+    const needs = this.fireEscapes.filter((n) => n.applies(floors, highrise));
+    if (!needs.length) return null;
+    return { stairs: Math.max(...needs.map((n) => n.minStairs)), maxTravelM: Math.min(...needs.map((n) => n.maxTravelM)), ruleIds: needs.map((n) => n.ruleId) };
   }
 
   /** The widest ground reserve for a regime, or 0. */

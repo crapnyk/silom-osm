@@ -1,0 +1,33 @@
+{
+  "liftShaftM": [
+    2.6,
+    2.6
+  ],
+  "liftLobbyM": 2.4,
+  "stairM": [
+    3,
+    6
+  ],
+  "minLifts": {
+    "low": 1,
+    "high": 2
+  },
+  "liftsFromFloors": 5,
+  "maxLiftsPerCore": 8,
+  "wallM": 0.2,
+  "minUnitDepthM": 6,
+  "minUnitShare": 0.5,
+  "lobbyDepthM": 5,
+  "lobbyWidthM": 6,
+  "dropOff": {
+    "lengthM": 15,
+    "depthM": 3.5
+  },
+  "groundUse": {
+    "condo": "Shops and residents' amenities",
+    "office": "Shops and cafe",
+    "hotel": "Reception, restaurant and amenities",
+    "default": "Shops and amenities"
+  },
+  "maxPlans": 8
+}

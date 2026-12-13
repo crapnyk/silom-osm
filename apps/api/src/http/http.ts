@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { BadRequestError } from './errors.js';
 
-const BODY_LIMIT = 64 * 1024;
+// a floor-plan request carries one option's floors and site plan (tens of kB); this still caps abuse
+const BODY_LIMIT = 512 * 1024;
 
 export function sendJson(res: ServerResponse, status: number, body: unknown, cache = 'no-store'): void {
   res.writeHead(status, {

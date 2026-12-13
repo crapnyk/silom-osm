@@ -1,6 +1,6 @@
 // Runs the stages in order: plot -> rules -> envelope -> regimes -> schemes -> checks -> report.
 // Rule kinds and design forms are plugins passed in, so neither is hardcoded here.
-import type { DesignError, DesignResult, Regime, RegimeId, Scheme } from '@massing/contracts';
+import type { DesignError, DesignResult, FloorPlanOption, FloorPlanSet, Regime, RegimeId, Scheme } from '@massing/contracts';
 import type { ClassBoundary } from '@massing/rules';
 import { area, difference, type MultiPoly, offset, toRaiNganWah } from '@massing/geometry';
 import { createDefaultRegistry, RuleKindRegistry, unitCount } from '@massing/rules';
@@ -21,6 +21,7 @@ import { markTradeOffs, uniqueOptions } from './schemes/option-set';
 import { ENGINE_VERSION } from './version';
 import { customFootprintGenerators } from './schemes/custom-footprint';
 import { siteFrame } from './shapes/site-frame';
+import { FloorPlanner } from './floorplan/floor-planner';
 import type { Placement } from './shapes/shape-fitter';
 
 interface Prepared { plot: Plot; compiled: CompiledRules; highrise: ClassBoundary; planner: RegimePlanner }
@@ -94,6 +95,13 @@ export class DesignEngine {
     const best = selectRegime(regimes.map((r) => ({ ...r, gfaCapM2: r.gfaCapM2 ?? Infinity })), input.regime);
     const { widestRoadM, frontageOnWidestM } = p.plot.facts;
     return { ok: true, plotAreaM2: p.plot.areaM2, widestRoadM, frontageOnWidestM, regimes, best: best?.id ?? null, rulesetHash: p.compiled.ruleset.hash };
+  }
+
+  /** Floor plans of one option of a run made with the same input: its cores, units, corridors and ground floor. */
+  floorPlans(input: EngineInput, option: FloorPlanOption): FloorPlanSet | DesignError {
+    const p = this.prepare(input);
+    if ('ok' in p) return p;
+    return new FloorPlanner(p.plot, input.program, p.compiled, input.buildingType, p.highrise.value).plan(option);
   }
 
   run(input: EngineInput): DesignResult | DesignError {

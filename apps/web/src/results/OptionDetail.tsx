@@ -1,17 +1,19 @@
 // Explains one option in tabs: summary, checklist, rules and assumptions to adjust. Every figure is
 // the engine's; the plain-language meanings come from each rule's handler.
 import { useState } from 'react';
-import type { DesignResult, Frontage, LonLat, ProgramEntry, Scheme } from '@massing/contracts';
+import type { DesignRequest, DesignResult, Frontage, LonLat, ProgramEntry, Scheme } from '@massing/contracts';
 import type { CheckRow } from '@massing/contracts';
 import { Check, TriangleAlert, X } from 'lucide-react';
-import { Alert, Badge, cn, Stat, Tabs } from '../ui';
+import { Badge, cn, Stat, Tabs } from '../ui';
+import { FloorPlansPanel } from './FloorPlansPanel';
 import { PlanDrawing } from './PlanDrawing';
 import { RulePanel } from './RulePanel';
 import { TweakPanel, type Tweaks } from './TweakPanel';
 
-type Tab = 'summary' | 'checks' | 'rules' | 'adjust';
+type Tab = 'summary' | 'plans' | 'checks' | 'rules' | 'adjust';
 
 interface OptionDetailProps {
+  request: DesignRequest; // the run's request, for asking the option's floor plans
   result: DesignResult;
   scheme: Scheme;
   plot: LonLat[];
@@ -33,7 +35,7 @@ const STATE_STYLE: Record<CheckState, { badge: string; icon: typeof Check }> = {
   review: { badge: 'bg-amber-100 text-amber-700', icon: TriangleAlert },
 };
 
-export function OptionDetail({ result, scheme, plot, frontages, entry, tweaks, onTweaks }: OptionDetailProps) {
+export function OptionDetail({ request, result, scheme, plot, frontages, entry, tweaks, onTweaks }: OptionDetailProps) {
   const [tab, setTab] = useState<Tab>('summary');
   const regime = result.regimes.find((r) => r.id === scheme.regime);
   const ground = scheme.floors[0]?.areaM2 ?? 0;
@@ -56,6 +58,7 @@ export function OptionDetail({ result, scheme, plot, frontages, entry, tweaks, o
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[
         { value: 'summary', label: 'Summary' },
+        { value: 'plans', label: 'Floor plans' },
         { value: 'checks', label: `Checks · ${scheme.checks.length}` },
         { value: 'rules', label: `Rules · ${result.rules.length}` },
         { value: 'adjust', label: 'Adjust' },
@@ -76,13 +79,10 @@ export function OptionDetail({ result, scheme, plot, frontages, entry, tweaks, o
             <Stat label="Garden" value={`${n(scheme.site.gardenM2)} m²`} hint={`${Math.round((scheme.site.gardenM2 / result.plotAreaM2) * 100)}% of the plot, on the site plan`} />
             <Stat label="Clear to boundary" value={`${scheme.site.minClearanceM.toFixed(1)} m`} hint="tightest side of the ground floor" />
           </div>
-          <Alert tone="warning" title="Not modelled yet">
-            FAR bonuses, pervious (water-absorbing) ground, fire stairs and travel distance, lift cores, parking ramp layout and drop-off.
-            The site plan is a first test fit: one straight driveway from the widest road, garden wherever ground is at least the narrowest-strip width.
-            Floor heights, efficiency, parking area per car and basement levels are assumptions, not law; change them under Adjust.
-          </Alert>
         </div>
       )}
+
+      {tab === 'plans' && <FloorPlansPanel request={request} scheme={scheme} plot={plot} frontages={frontages} />}
 
       {tab === 'checks' && (
         <ul className="grid gap-1.5 animate-in">

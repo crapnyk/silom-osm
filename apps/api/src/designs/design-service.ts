@@ -1,6 +1,7 @@
 // The one entry point for running the engine: resolve program, zone and packs, run,
 // store the run. Every dependency is passed in, so tests and offline runs swap them.
-import { DESIGN_RUN_SCHEMA, type DesignRequest, type DesignRun } from '@massing/contracts';
+import { DESIGN_RUN_SCHEMA, type DesignRequest, type DesignRun, type FloorPlanRequest, type FloorPlanSet } from '@massing/contracts';
+import type { EngineInput } from '@massing/engine';
 import type { DesignEngine, ProgramCatalog } from '@massing/engine';
 import type { RuleSource } from '@massing/rules';
 import { NotFoundError, UnprocessableError } from '../http/errors.js';
@@ -26,8 +27,9 @@ export class DesignService {
     this.now = deps.now ?? (() => new Date());
   }
 
-  async create(request: DesignRequest): Promise<DesignRun> {
-    const { rules, zones, programs, engine, runs } = this.deps;
+  /** The engine input for a request: its building type's program, the one zone covering the plot, the packs in force. */
+  private async prepare(request: DesignRequest): Promise<EngineInput> {
+    const { rules, zones, programs } = this.deps;
     const program = programs.resolve(request.buildingType, request.program);
     if (!program) throw new UnprocessableError(`Unknown building type "${request.buildingType}".`, 'unknown-building-type');
 
@@ -40,14 +42,24 @@ export class DesignService {
     if (request.zone && request.zone !== zone) {
       throw new UnprocessableError(`The requested zone ${request.zone} does not cover the whole plot; the mapped zone is ${zone}.`, 'zone-mismatch');
     }
+    return { ...request, zone, packs: await rules.load(request.selection), program };
+  }
 
-    const packs = await rules.load(request.selection);
-    const result = engine.run({ ...request, zone, packs, program });
+  async create(request: DesignRequest): Promise<DesignRun> {
+    const input = await this.prepare(request);
+    const result = this.deps.engine.run(input);
     if (!result.ok) throw new UnprocessableError(result.error, result.code);
 
-    const run: DesignRun = { schemaVersion: DESIGN_RUN_SCHEMA, id: this.newId(), createdAt: this.now().toISOString(), zone, request, result };
-    await runs.save(run);
+    const run: DesignRun = { schemaVersion: DESIGN_RUN_SCHEMA, id: this.newId(), createdAt: this.now().toISOString(), zone: input.zone, request, result };
+    await this.deps.runs.save(run);
     return run;
+  }
+
+  /** Floor plans of one option, made under the same request (and so the same rules) as the run it came from. */
+  async floorPlans({ request, option }: FloorPlanRequest): Promise<FloorPlanSet> {
+    const result = this.deps.engine.floorPlans(await this.prepare(request), option);
+    if ('ok' in result) throw new UnprocessableError(result.error, result.code);
+    return result;
   }
 
   async get(id: string): Promise<DesignRun> {

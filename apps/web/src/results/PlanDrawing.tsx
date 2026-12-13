@@ -3,8 +3,7 @@
 import type { Frontage, LonLat, Scheme } from '@massing/contracts';
 import { GROUND_ZONES, SITE_ZONE_STYLE } from '../map/site-zones';
 import { drawnFloors } from './floors';
-
-type Polys = [number, number][][][];
+import { polysPath as toPath, projector, ringPath, type Polys } from './plan-geometry';
 
 interface PlanDrawingProps {
   plot: LonLat[];
@@ -12,16 +11,6 @@ interface PlanDrawingProps {
   scheme: Scheme;
   detailed?: boolean; // road labels, scale bar and legend
 }
-
-/** Local metres around the plot, for drawing only (y down for SVG). */
-function projector(plot: LonLat[]) {
-  const lon0 = plot.reduce((s, p) => s + p[0], 0) / plot.length;
-  const lat0 = plot.reduce((s, p) => s + p[1], 0) / plot.length;
-  const kx = Math.cos((lat0 * Math.PI) / 180) * 111_320, ky = 110_540;
-  return (p: number[]): [number, number] => [(p[0] - lon0) * kx, -(p[1] - lat0) * ky];
-}
-
-const ringPath = (ring: [number, number][]) => `M${ring.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join('L')}Z`;
 
 /** The upper floor whose area is the typical one, else the top floor. */
 function typicalFloor(scheme: Scheme) {
@@ -36,7 +25,7 @@ export function PlanDrawing({ plot, frontages, scheme, detailed = false }: PlanD
   const pad = detailed ? 14 : 4;
   const [minX, maxX, minY, maxY] = [Math.min(...xs) - pad, Math.max(...xs) + pad, Math.min(...ys) - pad, Math.max(...ys) + pad];
   const w = maxX - minX, h = maxY - minY;
-  const polysPath = (polys: Polys) => polys.map((poly) => poly.map((ring) => ringPath(ring.map((p) => at(p)))).join('')).join('');
+  const polysPath = (polys: Polys) => toPath(polys, at);
   const ground = drawnFloors(scheme)[0];
   const typical = typicalFloor(scheme);
   const stroke = Math.max(w, h) / (detailed ? 260 : 90);

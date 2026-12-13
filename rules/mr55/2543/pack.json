@@ -1,7 +1,7 @@
 {
   "manifest": {
     "id": "mr55",
-    "version": "2543.68.1",
+    "version": "2543.68.2",
     "instrument": "Ministerial Regulation No. 55 (2000), as amended by No. 68 (2020)",
     "status": "in-force",
     "effectiveFrom": "2000-08-07",
@@ -10,7 +10,7 @@
     "sources": [
       "https://www.yotathai.com/yotanews/rule55-buildinglaw-manual"
     ],
-    "changelog": "Side, front and sky-plane rules. Rule format v2: typed kinds; values unchanged.",
+    "changelog": "Adds fire-escape stairs from 4 floors (fire-escape kind): at least 1 stair besides the main stair, none farther than 60 m. Earlier rules unchanged.",
     "jurisdiction": "TH-10"
   },
   "rules": [
@@ -76,6 +76,18 @@
       "ratio": 2,
       "unit": "height : distance",
       "clause": "MR 55 Art. 44: height at most 2 x horizontal distance to the far side of the road",
+      "source": null,
+      "verified": "to-verify"
+    },
+    {
+      "id": "fire_stairs_4_floors",
+      "label": "Fire-escape stair, 4 floors or more",
+      "kind": "fire-escape",
+      "minStairs": 1,
+      "maxTravelM": 60,
+      "fromFloors": 4,
+      "unit": "m",
+      "clause": "MR 55: a building of 4 floors or more needs a fire-escape stair, reachable within 60 m from any point of a floor",
       "source": null,
       "verified": "to-verify"
     }

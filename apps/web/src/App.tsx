@@ -236,7 +236,7 @@ export default function App() {
                 : <EmptyState title="No options yet" action={<Button variant="primary" size="sm" onClick={() => setStep(3)}>Back to roads</Button>}>Confirm the roads and generate options.</EmptyState>)}
 
               {step === 5 && result && designed && active && (
-                <OptionDetail result={result} scheme={active} plot={designed.plot} frontages={designed.frontages}
+                <OptionDetail request={design.run!.request} result={result} scheme={active} plot={designed.plot} frontages={designed.frontages}
                   entry={catalog.programs.find((p) => p.buildingType === buildingType)} tweaks={tweaks} onTweaks={changeTweaks} />
               )}
             </div>

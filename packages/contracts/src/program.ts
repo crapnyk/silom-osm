@@ -18,6 +18,9 @@ export const Program = z.object({
   maxBasementLevels: z.number().int().min(0), // basement parking levels the design accepts
   drivewayWidthM: z.number().positive(), // two-way driveway from the road to the building
   minGardenWidthM: z.number().positive(), // narrower strips of ground count as hardscape, not garden
+  unitDepthM: z.number().positive(), // floor plans: depth of a unit (or office space) from the facade to the corridor
+  corridorWidthM: z.number().positive(), // floor plans: clear width of the common corridor
+  floorAreaPerLiftM2: z.number().positive(), // floor plans: total floor area one passenger lift serves
 });
 export type Program = z.infer<typeof Program>;
 

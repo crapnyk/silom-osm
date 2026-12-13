@@ -32,6 +32,14 @@ export interface SchemeFacts {
   program: Program; // the design assumptions the scheme used
 }
 
+/** What a rule may know about an option's floor plans. */
+export interface PlanFacts {
+  floors: number; // storeys above ground
+  highrise: boolean;
+  stairs: number; // fire-escape stairs on the typical floor
+  maxTravelM: number; // farthest straight-line distance from any point of a floor to its nearest stair
+}
+
 /** advisory: the row tests a design assumption, not the law; it is shown but does not fail the design. */
 export interface CheckResult { check: string; actual: string; limit: string; pass: boolean; advisory?: boolean }
 export interface RuleDescription { limit: string; forThisPlot: string; meaning: string }
@@ -49,6 +57,8 @@ export interface RuleKindHandler<R extends ResolvedRule = ResolvedRule> {
   compile(rule: R, plot: PlotFacts, out: ConstraintSet, program: Program): void;
   /** One checklist row for a design, or null when the rule does not apply to it. */
   check(rule: R, scheme: SchemeFacts, plot: PlotFacts): CheckResult | null;
+  /** One checklist row for an option's floor plans, for kinds that test them; null when the rule does not apply. */
+  checkPlan?(rule: R, plan: PlanFacts, plot: PlotFacts): CheckResult | null;
   /** The rule's limit, what it means for this plot, and what it means for a design, in plain words generated from its values. */
   describe(rule: R, plot: PlotFacts, ctx: DescribeContext): RuleDescription;
 }

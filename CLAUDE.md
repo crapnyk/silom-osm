@@ -86,9 +86,16 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   VITE_API_BASE_URL=/api) and `api` (apps/api, node; entrypoint apps/api/vercel.cjs (committed; re-exports dist/server.js, the CommonJS handler build.mjs bundles; Vercel loads dist/server.js itself as CommonJS, so keep that name and format; the local server is dist/main.mjs) with rules/ and
   the mock parcels in dist/data). Both public: /api/* -> api (gets the original path; vercel.ts strips /api), the
   rest -> web. No bindings: the browser calls /api, the API calls only Supabase. Vercel env: SUPABASE_URL,
-  SUPABASE_ANON_KEY. Runs are in memory per instance. Verified locally with services-style routing, not on Vercel.
-- Current checks: 47 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
-  (design run 201, tiles 200). Production deployment has not been verified.
+  SUPABASE_ANON_KEY. Runs are in memory per instance. Live at https://silom-osm-1ue1.vercel.app (13 Dec, 4f1c74f).
+- 13 Dec floor plans (part 1): POST /v1/floor-plans {request, option} (stateless; one option at a time, so runs stay small)
+  -> DesignEngine.floorPlans -> engine/src/floorplan: cores (lifts from Program.floorAreaPerLiftM2, max 8 per core, extra cores
+  spread out; stairs from new rule kind `fire-escape`: mr33@2535.0.3 high-rise 2 stairs/60 m, mr55@2543.68.2 from 4 floors,
+  both to-verify, checked via optional handler.checkPlan), units cut along the facade at Program.unitDepthM (corner mitres,
+  slivers joined), corridor, light well; ground floor lobby + drop-off at the driveway. Layout sizes in floorplan/layout.json.
+  Web: "Floor plans" tab (FloorPlansPanel, FloorPlanDrawing, SVG download). Not yet: basement parking (part 2); a core near a
+  wing end can be clipped by the plate edge. The "Not modelled yet" box was removed from the option summary.
+- Current checks: 103 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
+  (design run 201, tiles 200). Production verified 13 Dec: healthz (supabase rules), programs, sites, design run 201 (~4.7 s), run by id, tiles 200.
 
 ## Rules of the road
 - Areas only from the ellipsoidal local frame (`geo.ts`), never Web Mercator pixels.

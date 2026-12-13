@@ -1,7 +1,7 @@
 {
   "manifest": {
     "id": "mr33",
-    "version": "2535.0.2",
+    "version": "2535.0.3",
     "instrument": "Ministerial Regulation No. 33 (1992): high-rise and extra-large buildings",
     "status": "in-force",
     "effectiveFrom": "1992-01-01",
@@ -10,7 +10,7 @@
     "sources": [
       "https://cuir.car.chula.ac.th/bitstream/123456789/65705/4/Chumrunpol_ch_ch3_p.pdf"
     ],
-    "changelog": "Adds the high-rise fire lane as its own rule (fire-lane kind): 6 m clear around the building from the ground up, podium included. Earlier rules unchanged.",
+    "changelog": "Adds the high-rise fire-escape stairs (fire-escape kind): at least 2 stairs, none farther than 60 m from any point of a floor. Earlier rules unchanged.",
     "jurisdiction": "TH-10"
   },
   "rules": [
@@ -78,6 +78,20 @@
       "source": "https://www.bangkokpost.com/business/news/1676200/high-rises-skirt-law-to-spring-up-in-narrow-sois",
       "verified": "secondary",
       "of": "plotArea"
+    },
+    {
+      "id": "highrise_fire_stairs",
+      "label": "High-rise fire-escape stairs",
+      "kind": "fire-escape",
+      "minStairs": 2,
+      "maxTravelM": 60,
+      "unit": "m",
+      "appliesTo": {
+        "class": "highrise"
+      },
+      "clause": "MR 33: a high-rise needs at least two fire-escape stairs, reachable within 60 m from any point of a floor",
+      "source": null,
+      "verified": "to-verify"
     }
   ]
 }

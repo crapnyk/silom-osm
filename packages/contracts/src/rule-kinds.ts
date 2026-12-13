@@ -44,6 +44,12 @@ export const AccessRule = RuleBase.extend({ kind: z.literal('access'), tiers: z.
 /** A clear lane for fire engines around the building, kept free of building on the ground. */
 export const FireLaneRule = RuleBase.extend({ kind: z.literal('fire-lane'), width: num.positive() });
 
+/** Fire-escape stairs: at least minStairs on every floor, none farther than maxTravelM from any point of the floor;
+ * from fromFloors storeys (or for the rule's class). Tested on an option's floor plans. */
+export const FireEscapeRule = RuleBase.extend({
+  kind: z.literal('fire-escape'), minStairs: z.number().int().min(1), maxTravelM: num.positive(), fromFloors: z.number().int().min(1).optional(),
+});
+
 /** One car space for every `every` m² of floor area, or for every `every` units (only units of at least minUnitM2). */
 export const ParkingBasis = z.object({ per: z.enum(['floorArea', 'unit']), every: num.positive(), minUnitM2: num.positive().optional() });
 export type ParkingBasis = z.infer<typeof ParkingBasis>;
@@ -65,6 +71,7 @@ export type AccessRule = z.infer<typeof AccessRule>;
 export type ParkingRule = z.infer<typeof ParkingRule>;
 export type FireLaneRule = z.infer<typeof FireLaneRule>;
 export type GreenAreaRule = z.infer<typeof GreenAreaRule>;
+export type FireEscapeRule = z.infer<typeof FireEscapeRule>;
 
 /** Every kind this version of the contracts defines, for pack validation in CI. */
 export const RULE_KIND_SCHEMAS = {
@@ -79,4 +86,5 @@ export const RULE_KIND_SCHEMAS = {
   parking: ParkingRule,
   'fire-lane': FireLaneRule,
   'green-area': GreenAreaRule,
+  'fire-escape': FireEscapeRule,
 } as const;

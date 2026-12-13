@@ -29,7 +29,7 @@ export const DesignRequest = z.object({
 export type DesignRequest = z.infer<typeof DesignRequest>;
 
 const Pair = z.tuple([z.number(), z.number()]);
-const Polys = z.array(z.array(z.array(Pair))); // multipolygon of open rings, lon/lat
+export const Polys = z.array(z.array(z.array(Pair))); // multipolygon of open rings, lon/lat
 
 export const Band = z.object({ z0: z.number(), z1: z.number(), polys: Polys });
 export const CheckRow = z.object({
@@ -105,7 +105,7 @@ export const Regime = z.object({
 });
 
 /** What part of a design a rule shapes; the UI groups rules by it. */
-export const RuleTopic = z.enum(['use', 'floor-area', 'height', 'open-space', 'setbacks', 'access', 'parking', 'building-class']);
+export const RuleTopic = z.enum(['use', 'floor-area', 'height', 'open-space', 'setbacks', 'access', 'parking', 'fire-safety', 'building-class']);
 export type RuleTopic = z.infer<typeof RuleTopic>;
 
 export const RuleRow = z.object({

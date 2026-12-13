@@ -1,5 +1,5 @@
 // The only place the web app talks to the backend. All calculation happens behind these calls.
-import type { BBox, DesignRequest, DesignRun, PackManifest, ProgramEntry, Site, SiteList } from '@massing/contracts';
+import type { BBox, DesignRequest, DesignRun, FloorPlanRequest, FloorPlanSet, PackManifest, ProgramEntry, Site, SiteList } from '@massing/contracts';
 
 // absolute, so a same-site base such as /api also works where a full URL is needed (map tile sources)
 const API_BASE_URL = new URL(import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8787', window.location.origin).href.replace(/\/+$/, '');
@@ -34,6 +34,8 @@ export const api = {
   programs: () => request<ProgramEntry[]>('/v1/programs'),
   rulesets: () => request<PackManifest[]>('/v1/rulesets'),
   createDesign: (body: DesignRequest) => request<DesignRun>('/v1/designs', { method: 'POST', body: JSON.stringify(body) }, DESIGN_TIMEOUT_MS),
+  floorPlans: (body: FloorPlanRequest, signal?: AbortSignal) =>
+    request<FloorPlanSet>('/v1/floor-plans', { method: 'POST', body: JSON.stringify(body), signal }, DESIGN_TIMEOUT_MS),
   getDesign: (id: string) => request<DesignRun>(`/v1/designs/${encodeURIComponent(id)}`),
   sites: (bbox: BBox, buildingType: string, signal?: AbortSignal) =>
     request<SiteList>(`/v1/sites?${new URLSearchParams({ bbox: bbox.join(','), buildingType })}`, { signal }, DESIGN_TIMEOUT_MS),

@@ -4,6 +4,7 @@ import type { IgnoredRule, ResolvedRule } from '@massing/contracts';
 import type { RuleKindHandler } from './handler';
 import { AccessHandler } from './handlers/access';
 import { CapHandler } from './handlers/cap';
+import { FireEscapeHandler } from './handlers/fire-escape';
 import { FireLaneHandler } from './handlers/fire-lane';
 import { GreenAreaHandler } from './handlers/green-area';
 import { ParkingHandler } from './handlers/parking';
@@ -63,5 +64,6 @@ export function createDefaultRegistry(): RuleKindRegistry {
     .register(new SkyplaneHandler())
     .register(new FireLaneHandler())
     .register(new AccessHandler())
-    .register(new ParkingHandler());
+    .register(new ParkingHandler())
+    .register(new FireEscapeHandler());
 }

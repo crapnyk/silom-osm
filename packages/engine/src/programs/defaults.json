@@ -18,7 +18,10 @@
       "basementCoverage": 0.8,
       "maxBasementLevels": 3,
       "drivewayWidthM": 6,
-      "minGardenWidthM": 2
+      "minGardenWidthM": 2,
+      "unitDepthM": 8.5,
+      "corridorWidthM": 1.8,
+      "floorAreaPerLiftM2": 5000
     },
     "tweaks": [
       {
@@ -84,6 +87,15 @@
         "max": 6,
         "step": 0.5,
         "help": "Ground strips narrower than this count as paving, not garden. Wider means more usable gardens but less green area counted."
+      },
+      {
+        "field": "unitDepthM",
+        "label": "Unit depth",
+        "unit": "m",
+        "min": 6,
+        "max": 12,
+        "step": 0.5,
+        "help": "Depth of each unit from the window wall to the corridor, on the floor plans. Deeper units are wider-fronted rooms with less daylight at the back."
       }
     ]
   },
@@ -106,7 +118,10 @@
       "basementCoverage": 0.8,
       "maxBasementLevels": 3,
       "drivewayWidthM": 6,
-      "minGardenWidthM": 2
+      "minGardenWidthM": 2,
+      "unitDepthM": 12,
+      "corridorWidthM": 2,
+      "floorAreaPerLiftM2": 3000
     },
     "tweaks": [
       {
@@ -163,6 +178,15 @@
         "max": 40,
         "step": 1,
         "help": "Gross area per car space: the bay plus its share of aisles and ramps. Efficient layouts reach about 25 m², awkward plots 35 m² or more."
+      },
+      {
+        "field": "unitDepthM",
+        "label": "Office depth",
+        "unit": "m",
+        "min": 8,
+        "max": 18,
+        "step": 0.5,
+        "help": "Depth of office space from the window wall to the corridor round the core, on the floor plans. Deeper floors hold more desks but get less daylight."
       }
     ]
   },
@@ -185,7 +209,10 @@
       "basementCoverage": 0.8,
       "maxBasementLevels": 3,
       "drivewayWidthM": 6,
-      "minGardenWidthM": 2
+      "minGardenWidthM": 2,
+      "unitDepthM": 8,
+      "corridorWidthM": 1.8,
+      "floorAreaPerLiftM2": 4500
     },
     "tweaks": [
       {
@@ -242,6 +269,15 @@
         "max": 40,
         "step": 1,
         "help": "Gross area per car space: the bay plus its share of aisles and ramps. Efficient layouts reach about 25 m², awkward plots 35 m² or more."
+      },
+      {
+        "field": "unitDepthM",
+        "label": "Unit depth",
+        "unit": "m",
+        "min": 6,
+        "max": 12,
+        "step": 0.5,
+        "help": "Depth of each unit from the window wall to the corridor, on the floor plans. Deeper units are wider-fronted rooms with less daylight at the back."
       }
     ]
   }
