@@ -94,7 +94,14 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   slivers joined), corridor, light well; ground floor lobby + drop-off at the driveway. Layout sizes in floorplan/layout.json.
   Web: "Floor plans" tab (FloorPlansPanel, FloorPlanDrawing, SVG download). Not yet: basement parking (part 2); a core near a
   wing end can be clipped by the plate edge. The "Not modelled yet" box was removed from the option summary.
-- Current checks: 103 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
+- 13 Dec sculpted forms: engine/src/sculpted. sculpted.json (data) lists forms, one class per kind: road-taper (blocks whose
+  road faces curve back, d(t) = depth·(1 − topShare)·t^curve, t = floor height / form height; which faces curve comes from the
+  plot's road edges via SiteFrame.roads), tower-taper (scale 1 − (1 − topScale)·t^curve), twist (degrees per floor). Corners
+  rounded (geometry roundCorners); every plate is cut to the envelope, so they comply by construction. Generators flagged
+  heightAware get ctx.targetHeightM: FloorStacker.stack bisects the aim height (the reached height falls as the aim rises) to
+  within a floor. Si Lom: 99 options, all pass, ~3.0 s warm locally, ~2.3 MB (was ~1.4 s, 1.6 MB): profile (likely garden
+  fitting re-stacking each form) before adding more. AT-12 ~6 s (timeout 15 s; it checks validity, not speed).
+- Current checks: 109 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production verified 13 Dec: healthz (supabase rules), programs, sites, design run 201 (~4.7 s), run by id, tiles 200.
 
 ## Rules of the road

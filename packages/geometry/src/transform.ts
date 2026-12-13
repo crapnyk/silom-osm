@@ -16,6 +16,10 @@ export function rotate(mp: MultiPoly, radians: number, about: XY = [0, 0]): Mult
 
 export const translate = (mp: MultiPoly, [dx, dy]: XY): MultiPoly => mp.map((poly) => poly.map((ring) => ring.map(([x, y]) => [x + dx, y + dy] as XY)));
 
+/** Scales a shape by s about a point. */
+export const scaleAbout = (mp: MultiPoly, s: number, [cx, cy]: XY): MultiPoly =>
+  mp.map((poly) => poly.map((ring) => ring.map(([x, y]) => [cx + (x - cx) * s, cy + (y - cy) * s] as XY)));
+
 /** Area-weighted centroid of a multipolygon (holes subtract). */
 export function centroidOf(mp: MultiPoly): XY {
   let a = 0, cx = 0, cy = 0;

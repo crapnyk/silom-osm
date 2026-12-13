@@ -81,6 +81,19 @@ export function offset(mp: MultiPoly, delta: number): MultiPoly {
   return treeToMulti(tree);
 }
 
+/** Rounds a polygon's convex corners to radius r: inset by r, then grown back with round joins. Parts narrower than
+ * 2r disappear. */
+export function roundCorners(mp: MultiPoly, r: number): MultiPoly {
+  if (r <= 0) return mp;
+  const inset = offset(mp, -r);
+  if (!inset.length) return [];
+  const co = new ClipperLib.ClipperOffset(2, 0.08 * S); // arcs within 8 cm: smooth on a plan, few vertices
+  co.AddPaths(flatten(inset), ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon);
+  const tree = new ClipperLib.PolyTree();
+  co.Execute(tree, r * S);
+  return treeToMulti(tree);
+}
+
 /** Remove parts narrower than w (morphological opening), clipped back to the original. */
 export function openingWidth(mp: MultiPoly, w: number): MultiPoly {
   const shrunk = offset(mp, -w / 2);

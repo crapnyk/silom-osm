@@ -47,6 +47,26 @@ export class FloorStacker {
   }
 
   stack(generator: SchemeGenerator, ctx: GeneratorContext): Stack {
+    if (!generator.heightAware) return this.stackOnce(generator, ctx);
+    // A form shaped by its own height needs the height it will reach. Aimed higher, it tapers more gently, keeps more
+    // floor area low down and so stops lower: the height reached falls as the aim rises. Find the lowest aim it does
+    // not overshoot, to within a floor, by bisection between the untapered height and the height that aim reaches.
+    const aimAt = (h: number | undefined) => this.stackOnce(generator, { ...ctx, targetHeightM: h });
+    const flat = aimAt(undefined);
+    if (!flat.floors.length) return flat;
+    let lo = flat.heightM;
+    let best = aimAt(lo);
+    if (best.heightM <= lo) return best;
+    let hi = best.heightM;
+    best = aimAt(hi);
+    while (hi - lo > ctx.program.floorToFloorM) {
+      const mid = (lo + hi) / 2, s = aimAt(mid);
+      if (s.floors.length && s.heightM <= mid) { hi = mid; best = s; } else lo = mid;
+    }
+    return best;
+  }
+
+  private stackOnce(generator: SchemeGenerator, ctx: GeneratorContext): Stack {
     const floors: StackedFloor[] = [];
     let z = 0, gfa = 0, below: MultiPoly | null = null;
     for (let i = 0; i < MAX_FLOORS; i++) {

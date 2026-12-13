@@ -15,6 +15,8 @@ export interface GeneratorContext {
   frame?: SiteFrame;
   /** Where on the plot a placed shape should sit. */
   placement?: Placement;
+  /** For height-aware forms: the height the building is expected to reach, so a curve can span all of it. */
+  targetHeightM?: number;
 }
 
 /** How a form is named and explained to the user under one regime. */
@@ -33,6 +35,8 @@ export interface SchemeGenerator {
   readonly optional?: boolean;
   /** Explored at full height only: lower versions of the form are left to the general forms. */
   readonly fullHeightOnly?: boolean;
+  /** The form changes with height towards a top (a taper): the stacker runs it again aimed at the height it reached. */
+  readonly heightAware?: boolean;
   label(regime: RegimeId): SchemeLabel;
   /** Program values the form's shape depends on under a regime; the engine explores options across them. */
   varies?(regime: RegimeId): ('towerPlateM2' | 'podiumFloors' | 'slabCoverage')[];

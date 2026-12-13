@@ -6,7 +6,9 @@ import { solveSize, type ShapeParams, type Template } from './templates';
 export type Placement = 'centre' | 'front' | 'back' | 'corner';
 
 /** How the site is oriented: angles a building squares itself to, its middle, and the middle of its street front. */
-export interface SiteFrame { angles: number[]; centroid: XY; front: XY | null }
+/** A road edge of the plot: its ends, and the unit direction from it into the plot. */
+export interface RoadLine { a: XY; b: XY; inward: XY }
+export interface SiteFrame { angles: number[]; centroid: XY; front: XY | null; roads: RoadLine[] }
 
 /** A template with its data, and a key that names the pair for caching. */
 export interface ShapeRef { key: string; template: Template; params: ShapeParams }

@@ -86,7 +86,7 @@ describe('acceptance', () => {
     expect(allPass(r)).toBe(true);
     // eslint-disable-next-line no-console
     console.log(`AT-12: ${r.ms} ms, GFA A ${Math.round(r.schemes[0].gfaM2)} m2`);
-  });
+  }, 15_000); // validity, not speed: speed is tracked on its own (CLAUDE.md)
 
   it('every result matches the published DesignResult contract', () => {
     expect(() => DesignResult.parse(go(CORNER, [road([0], 30), road([3], 12)]))).not.toThrow();

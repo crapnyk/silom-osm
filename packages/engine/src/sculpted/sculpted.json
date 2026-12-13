@@ -1,0 +1,25 @@
+{
+  "comment": "Sculpted forms: shapes that change with height. Design choices, not law: every floor is still cut to the legal envelope. curve is the exponent of the taper (below 1 sweeps back early, above 1 stays full and curves in near the top); topShare / topScale is how much of the base remains at the top.",
+  "forms": [
+    {
+      "id": "curved-setback", "kind": "road-taper", "role": "block", "curve": 2.2, "topShare": 0.45, "cornerRadiusM": 4,
+      "label": "Curved setback block",
+      "summary": "A block that stays full on the lower floors, then curves back from the road towards the top, like a sail. Each road face follows a smooth curve instead of steps, inside the road's sky plane."
+    },
+    {
+      "id": "swept-setback", "kind": "road-taper", "role": "block", "curve": 0.6, "topShare": 0.5, "cornerRadiusM": 4,
+      "label": "Swept setback block",
+      "summary": "A block that sweeps back from the road from the first floors up, opening the street and giving upper floors terraces along every road face."
+    },
+    {
+      "id": "tapered-tower", "kind": "tower-taper", "role": "tower", "template": "rect", "curve": 1.4, "topScale": 0.7, "cornerRadiusM": 6,
+      "label": "Tapered tower",
+      "summary": "A tower with rounded corners that narrows smoothly towards the top: a slimmer crown, terraces on the upper floors, and less wind load."
+    },
+    {
+      "id": "twisting-tower", "kind": "twist", "role": "tower", "template": "rect", "twistDegPerFloor": 1.5, "cornerRadiusM": 5,
+      "label": "Twisting tower",
+      "summary": "A rounded square tower that turns a little on every floor, so each floor's corners look a different way and the outline twists as it rises."
+    }
+  ]
+}
