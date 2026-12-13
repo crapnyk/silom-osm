@@ -39,7 +39,8 @@ function sendError(res: ServerResponse, error: unknown): void {
   sendJson(res, 500, { error: 'API request failed.', code: 'internal' });
 }
 
-export function createApp(c: Container) {
+/** The request handler on its own: served by createApp locally, and by a serverless function in production. */
+export function createHandler(c: Container): (req: IncomingMessage, res: ServerResponse) => void {
   const router = buildRouter(c);
   const handle = async (req: IncomingMessage, res: ServerResponse) => {
     if (!applyCors(req, res, c.config.allowedOrigin)) {
@@ -54,7 +55,9 @@ export function createApp(c: Container) {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (!(await router.handle(req, res, url))) sendJson(res, 404, { error: 'Route not found.', code: 'not-found' });
   };
-  return createServer((req, res) => {
-    handle(req, res).catch((error: unknown) => sendError(res, error));
-  });
+  return (req, res) => { handle(req, res).catch((error: unknown) => sendError(res, error)); };
+}
+
+export function createApp(c: Container) {
+  return createServer(createHandler(c));
 }

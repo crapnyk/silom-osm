@@ -12,12 +12,17 @@ export function sendJson(res: ServerResponse, status: number, body: unknown, cac
   res.end(JSON.stringify(body));
 }
 
-/** Sets CORS headers; false when the origin is not allowed. */
+/** Whether an Origin header names this server's own host: the web app served from the same deployment. */
+function sameOrigin(origin: string, req: IncomingMessage): boolean {
+  try { return new URL(origin).host === req.headers.host; } catch { return false; }
+}
+
+/** Sets CORS headers; false when the origin is neither the allowed web origin nor this server's own. */
 export function applyCors(req: IncomingMessage, res: ServerResponse, allowedOrigin: string): boolean {
   const origin = req.headers.origin;
-  if (origin && origin !== allowedOrigin) return false;
+  if (origin && origin !== allowedOrigin && !sameOrigin(origin, req)) return false;
   if (origin) {
-    res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+    res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

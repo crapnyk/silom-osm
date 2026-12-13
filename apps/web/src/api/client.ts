@@ -1,7 +1,8 @@
 // The only place the web app talks to the backend. All calculation happens behind these calls.
 import type { BBox, DesignRequest, DesignRun, PackManifest, ProgramEntry, Site, SiteList } from '@massing/contracts';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8787';
+// absolute, so a same-site base such as /api also works where a full URL is needed (map tile sources)
+const API_BASE_URL = new URL(import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8787', window.location.origin).href.replace(/\/+$/, '');
 const READ_TIMEOUT_MS = 15_000;
 const DESIGN_TIMEOUT_MS = 60_000;
 
