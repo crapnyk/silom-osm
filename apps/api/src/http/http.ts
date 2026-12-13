@@ -1,16 +1,21 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { encodeFor } from './compress.js';
 import { BadRequestError } from './errors.js';
 
 // a floor-plan request carries one option's floors and site plan (tens of kB); this still caps abuse
 const BODY_LIMIT = 512 * 1024;
 
 export function sendJson(res: ServerResponse, status: number, body: unknown, cache = 'no-store'): void {
+  const { body: out, encoding } = encodeFor(res.req, Buffer.from(JSON.stringify(body), 'utf8'));
+  const vary = [res.getHeader('Vary'), 'Accept-Encoding'].filter(Boolean).join(', '); // keep Origin from CORS
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': cache,
     'X-Content-Type-Options': 'nosniff',
+    Vary: vary,
+    ...(encoding ? { 'Content-Encoding': encoding } : {}),
   });
-  res.end(JSON.stringify(body));
+  res.end(out);
 }
 
 /** Whether an Origin header names this server's own host: the web app served from the same deployment. */
