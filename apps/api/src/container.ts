@@ -28,7 +28,10 @@ export interface Container {
   sites: SiteService;
 }
 
-export function createContainer(config: ApiConfig): Container {
+/** Data a deployment can hand in instead of reading files (a serverless bundle carries the parcels inside it). */
+export interface ContainerData { parcels?: ParcelCollection }
+
+export function createContainer(config: ApiConfig, data: ContainerData = {}): Container {
   const supabase = config.supabase ? new SupabaseClient(config.supabase.url, config.supabase.anonKey) : null;
   const fromSupabase = config.rulesSource === 'supabase' && supabase;
   const rules = new CachedRuleSource(fromSupabase ? new SupabaseRuleSource(supabase) : new FileRuleSource(config.rulesDir), config.rulesCacheMs);
@@ -39,7 +42,7 @@ export function createContainer(config: ApiConfig): Container {
   const programs = new ProgramCatalog();
   const engine = new DesignEngine();
   const designs = new DesignService({ rules, zones, programs, engine, runs: new InMemoryDesignRunRepository(config.maxStoredRuns) });
-  const parcels = new GeoJsonParcelSource(JSON.parse(readFileSync(config.parcelsFile, 'utf8')) as ParcelCollection);
+  const parcels = new GeoJsonParcelSource(data.parcels ?? (JSON.parse(readFileSync(config.parcelsFile, 'utf8')) as ParcelCollection));
   const sites = new SiteService({
     parcels, zones, rules, programs, screener: new SiteScreener(engine),
     maxSites: config.maxSitesPerRequest, zoneConcurrency: config.zoneConcurrency,

@@ -21,7 +21,8 @@ const common = {
   logLevel: 'info',
 };
 await build({ ...common, entryPoints: ['src/server.ts'], outfile: 'dist/server.js' });
-await build({ ...common, entryPoints: ['src/vercel.ts'], outfile: 'dist/vercel.mjs' });
+// the serverless handler carries the mock parcels inside the bundle, so it reads no file at start-up
+await build({ ...common, entryPoints: ['src/vercel.ts'], outfile: 'dist/vercel.mjs', loader: { '.geojson': 'json' } });
 
 mkdirSync('dist/data', { recursive: true });
 cpSync(path.join(root, 'rules'), 'dist/data/rules', { recursive: true });
