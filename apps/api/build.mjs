@@ -1,5 +1,5 @@
 // Bundles the API and the workspace packages it uses (raw TypeScript) into self-contained Node files:
-// dist/server.js, the local server, and dist/vercel.mjs, the request handler the Vercel `api` service runs.
+// dist/server.js, the local server, and dist/vercel.cjs, the request handler the Vercel `api` service runs.
 // The rule packs and mock parcels the API reads from files are copied to dist/data beside them.
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,10 @@ const common = {
 };
 await build({ ...common, entryPoints: ['src/server.ts'], outfile: 'dist/server.js' });
 // the serverless handler carries the mock parcels inside the bundle, so it reads no file at start-up
-await build({ ...common, entryPoints: ['src/vercel.ts'], outfile: 'dist/vercel.mjs', loader: { '.geojson': 'json' } });
+// CommonJS: Vercel bundles the service entrypoint into a server.js that it loads as CommonJS
+await build({
+  ...common, format: 'cjs', banner: {}, entryPoints: ['src/vercel.ts'], outfile: 'dist/vercel.cjs', loader: { '.geojson': 'json' },
+});
 
 mkdirSync('dist/data', { recursive: true });
 cpSync(path.join(root, 'rules'), 'dist/data/rules', { recursive: true });

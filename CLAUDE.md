@@ -83,7 +83,7 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   checklist) and fitted (cut to the envelope, shrunk for the garden). Web: FootprintCard on Options draws on the map
   (dashed ink outline), stored in Tweaks; chart shows it as ink squares.
 - 13 Dec deploy: Vercel services (beta), vercel.json at the repo root. `web` (apps/web, vite, built with
-  VITE_API_BASE_URL=/api) and `api` (apps/api, node; entrypoint apps/api/vercel.mjs (committed; re-exports dist/vercel.mjs, which build.mjs bundles) with rules/ and
+  VITE_API_BASE_URL=/api) and `api` (apps/api, node; entrypoint apps/api/vercel.cjs (committed; re-exports dist/vercel.cjs, which build.mjs bundles as CommonJS because Vercel loads the bundled entry as CommonJS) with rules/ and
   the mock parcels in dist/data). Both public: /api/* -> api (gets the original path; vercel.ts strips /api), the
   rest -> web. No bindings: the browser calls /api, the API calls only Supabase. Vercel env: SUPABASE_URL,
   SUPABASE_ANON_KEY. Runs are in memory per instance. Verified locally with services-style routing, not on Vercel.

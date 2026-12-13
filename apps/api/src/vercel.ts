@@ -5,7 +5,6 @@
 // its reason instead of crashing the function.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { ParcelCollection } from '@massing/site';
 import parcels from '../../../fixtures/parcels/silom-mock.geojson';
 import { createHandler } from './app.js';
@@ -16,7 +15,8 @@ import { sendJson } from './http/http.js';
 /** The public path the `api` service is mounted under (vercel.json rewrites). */
 const MOUNT = '/api';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+// built as CommonJS (build.mjs): Vercel loads the bundled handler as a CommonJS file
+const here = __dirname;
 let handler: ((req: IncomingMessage, res: ServerResponse) => void) | null = null;
 let startError: string | null = null;
 

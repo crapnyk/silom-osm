@@ -6,9 +6,9 @@
       "runtime": "node",
       "installCommand": "cd ../.. && npm ci",
       "buildCommand": "npm run build",
-      "entrypoint": "vercel.mjs",
+      "entrypoint": "vercel.cjs",
       "functions": {
-        "vercel.mjs": {
+        "vercel.cjs": {
           "maxDuration": 60,
           "includeFiles": "dist/**"
         }
