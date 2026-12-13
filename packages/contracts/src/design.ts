@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { IgnoredRule } from './rule';
 import { Program } from './program';
+import { Footprint } from './footprint';
 import { Frontage, PlotOutline } from './site';
 
 export const RegimeId = z.enum(['low', 'high']);
@@ -20,7 +21,7 @@ export const DesignRequest = z.object({
   regime: z.union([RegimeId, z.literal('auto')]).optional(),
   program: Program.partial().optional(), // overrides of the building type's assumptions
   maxHeightM: z.number().positive().max(1000).optional(), // the designer's own ceiling, below what the rules allow
-  footprint: PlotOutline.optional(), // the designer's own ground-floor shape, tested as drawn and fitted to the rules
+  footprint: Footprint.optional(), // the designer's own ground-floor shapes, tested as drawn and fitted to the rules
 }).superRefine((r, ctx) => {
   r.frontages.forEach((f, fi) => f.edges.forEach((e, ei) => {
     if (e >= r.plot.length) ctx.addIssue({ code: 'custom', path: ['frontages', fi, 'edges', ei], message: `edge ${e} does not exist on a plot with ${r.plot.length} edges` });

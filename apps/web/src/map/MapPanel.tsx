@@ -37,7 +37,7 @@ function hoverCard(p: Record<string, unknown>): string {
 
 interface MapPanelProps {
   points: LonLat[];
-  footprint: LonLat[]; // the designer's own ground-floor shape, while drawn and once tested
+  footprint: FeatureCollection; // the designer's own footprint shapes and clicks, from footprint-layer.ts
   massing: FeatureCollection; // envelope bands and scheme floors, from massing.ts
   sites: FeatureCollection; // screened parcels, from sites-layer.ts
   coverage: FeatureCollection; // outline of the area the parcel source covers
@@ -87,7 +87,7 @@ export default function MapPanel(props: MapPanelProps) {
       return new maplibregl.Marker({ element: el }).setLngLat(p).addTo(map);
     }) : [];
   }, [points, showCorners]);
-  useEffect(() => setSource('footprint', plotGeoJson(props.footprint)), [props.footprint]);
+  useEffect(() => setSource('footprint', props.footprint), [props.footprint]);
   useEffect(() => setSource('massing', massing), [massing]);
   useEffect(() => { hovered.current = null; setSource('sites', sites); }, [sites]);
   useEffect(() => setSource('coverage', coverage), [coverage]);
@@ -118,7 +118,7 @@ export default function MapPanel(props: MapPanelProps) {
     const sources: StyleSpecification['sources'] = {
       base: { type: 'raster', tiles: [BASE_TILE_URL], tileSize: 256, attribution: BASE_ATTRIBUTION },
       plot: { type: 'geojson', data: plotGeoJson(p.points) },
-      footprint: { type: 'geojson', data: plotGeoJson(p.footprint) },
+      footprint: { type: 'geojson', data: p.footprint },
       massing: { type: 'geojson', data: p.massing },
       sites: { type: 'geojson', data: p.sites, promoteId: 'fid' },
       coverage: { type: 'geojson', data: p.coverage },
@@ -159,7 +159,8 @@ export default function MapPanel(props: MapPanelProps) {
       { id: 'plot-line', type: 'line', source: 'plot', paint: { 'line-color': '#bf4d20', 'line-width': 3 } },
       // the designer's footprint: a dashed ink outline, distinct from the plot's solid orange
       { id: 'footprint-fill', type: 'fill', source: 'footprint', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#0b0b0c', 'fill-opacity': 0.12 } },
-      { id: 'footprint-line', type: 'line', source: 'footprint', paint: { 'line-color': '#0b0b0c', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } },
+      { id: 'footprint-line', type: 'line', source: 'footprint', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': '#0b0b0c', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } },
+      { id: 'footprint-clicks', type: 'circle', source: 'footprint', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 4.5, 'circle-color': '#ffffff', 'circle-stroke-color': '#0b0b0c', 'circle-stroke-width': 2 } },
       // the option's site plan on the ground; drawn before every extrusion so it never paints over a building face
       { id: 'site-fill', type: 'fill', source: 'massing', filter: ['==', ['get', 'kind'], 'site'], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.85 } },
       { id: 'site-line', type: 'line', source: 'massing', filter: ['==', ['get', 'kind'], 'site'], paint: { 'line-color': ['get', 'outline'], 'line-width': 1, 'line-opacity': 0.7 } },

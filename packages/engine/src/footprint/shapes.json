@@ -1,0 +1,7 @@
+{
+  "comment": "How drawn curves become polygons: each arc stays within arcToleranceM of the true curve, with at least minSegments and at most maxSegments sides per full turn. minSizeM: a side, radius or depth shorter than this is a slip of the mouse, not a shape.",
+  "arcToleranceM": 0.05,
+  "minSegments": 16,
+  "maxSegments": 256,
+  "minSizeM": 0.5
+}

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FloorPlanSet, LonLat, PlanLevel, Scheme } from '@massing/contracts';
 import { area, difference, intersection, type MultiPoly, toLocal, union } from '@massing/geometry';
-import { catalog, engine, go, ll, origin, packs, road } from './helpers';
+import { catalog, engine, go, ll, origin, packs, polygon, road } from './helpers';
 
 const PLOT = ll([[0, 0], [70, 0], [70, 60], [0, 60]]);
 const ROADS = [road([0], 30)];
@@ -96,7 +96,7 @@ describe('floor plans', () => {
 
   it('a long block gets extra stairs so no point is farther than the rules allow', () => {
     const plot = ll([[0, 0], [150, 0], [150, 40], [0, 40]]);
-    const r = go(plot, ROADS, { footprint: ll([[10, 14], [130, 14], [130, 28], [10, 28]]), maxHeightM: 20 });
+    const r = go(plot, ROADS, { footprint: polygon([[10, 14], [130, 14], [130, 28], [10, 28]]), maxHeightM: 20 });
     const s = r.schemes.find((x) => x.generator.id === 'custom-as-drawn')!;
     const p = plans(s, plot);
     const row = p.checks.find((c) => c.rule === 'fire_stairs_4_floors')!;

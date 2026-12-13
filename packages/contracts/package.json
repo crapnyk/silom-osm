@@ -6,6 +6,10 @@
   "description": "Versioned JSON contracts shared by every pipeline: rule packs, sites, design requests and results.",
   "main": "src/index.ts",
   "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./footprint-kinds": "./src/footprint-kinds.ts"
+  },
   "dependencies": {
     "zod": "^4.6.7"
   }

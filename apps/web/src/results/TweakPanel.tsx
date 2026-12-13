@@ -1,11 +1,11 @@
 // Adjusts the design assumptions. Sliders come from the building type's tweak data; each change re-runs
 // the engine behind the API. The height limit lives with the options, where its effect is compared.
-import type { LonLat, Program, ProgramEntry } from '@massing/contracts';
+import type { Footprint, Program, ProgramEntry } from '@massing/contracts';
 import { RotateCcw } from 'lucide-react';
 import { Button, Card, Slider } from '../ui';
 
 /** The designer's own settings for a run: assumption overrides, a height limit and a footprint to test. */
-export interface Tweaks { program: Partial<Program>; maxHeightM?: number; footprint?: LonLat[] }
+export interface Tweaks { program: Partial<Program>; maxHeightM?: number; footprint?: Footprint }
 
 interface TweakPanelProps {
   entry: ProgramEntry | undefined;

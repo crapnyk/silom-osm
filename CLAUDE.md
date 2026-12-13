@@ -104,7 +104,13 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   step. UsablePlates caches that test by plate geometry for the run (envelope-cut upper floors recur across fitting rounds,
   height searches and variants); shrinkToArea stops at 0.1 mm. Si Lom over local HTTP ~1.4 s warm (was ~3.0 s); figures
   moved by under 3 m², no floor count or pass changed. Next lever: the sculpted height search (~24% of a run).
-- Current checks: 109 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
+- 13 Dec drawing tools: DesignRequest.footprint is a list of shapes (contracts/footprint.ts: polygon, rectangle 3 clicks,
+  circle 2, ellipse 3, regular 2 + sides; a plain outline is still read as one polygon). The web sends only clicks; the
+  engine's FootprintBuilder (engine/src/footprint, one builder class per kind, curve tolerance in shapes.json) builds them in
+  the plot's local frame and unions them (overlaps merge, separate shapes stay separate parts). POST /v1/footprints/preview
+  returns the built outline + area while drawing (useFootprintDraft). Click counts live in the zod-free
+  @massing/contracts/footprint-kinds so the web bundle carries no zod. vitest.config.ts: testTimeout 20 s.
+- Current checks: 116 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production verified 13 Dec: healthz (supabase rules), programs, sites, design run 201 (~4.7 s), run by id, tiles 200.
 
 ## Rules of the road

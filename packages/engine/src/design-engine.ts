@@ -1,8 +1,8 @@
 // Runs the stages in order: plot -> rules -> envelope -> regimes -> schemes -> checks -> report.
 // Rule kinds and design forms are plugins passed in, so neither is hardcoded here.
-import type { DesignError, DesignResult, FloorPlanOption, FloorPlanSet, Regime, RegimeId, Scheme } from '@massing/contracts';
+import type { DesignError, DesignResult, FloorPlanOption, FloorPlanSet, Footprint, FootprintPreview, LonLat, Regime, RegimeId, Scheme } from '@massing/contracts';
 import type { ClassBoundary } from '@massing/rules';
-import { area, difference, type MultiPoly, offset, toRaiNganWah } from '@massing/geometry';
+import { area, difference, makeFrame, type MultiPoly, offset, toLocal, toLonLat, toRaiNganWah } from '@massing/geometry';
 import { createDefaultRegistry, RuleKindRegistry, unitCount } from '@massing/rules';
 import { SchemeChecker } from './checks/scheme-checker';
 import { CompiledRules, RuleCompiler } from './compile/rule-compiler';
@@ -21,6 +21,7 @@ import { type Variant, VariantSpace } from './schemes/variant-space';
 import { markTradeOffs, uniqueOptions } from './schemes/option-set';
 import { ENGINE_VERSION } from './version';
 import { customFootprintGenerators } from './schemes/custom-footprint';
+import { FootprintBuilder } from './footprint/footprint-builder';
 import { siteFrame } from './shapes/site-frame';
 import { FloorPlanner } from './floorplan/floor-planner';
 import type { Placement } from './shapes/shape-fitter';
@@ -67,6 +68,7 @@ export class DesignEngine {
     registry: RuleKindRegistry = createDefaultRegistry(),
     private readonly generators: SchemeGenerator[] = createDefaultGenerators(),
     private readonly variants: VariantSpace = new VariantSpace(),
+    private readonly footprints: FootprintBuilder = new FootprintBuilder(),
   ) {
     this.compiler = new RuleCompiler(registry);
   }
@@ -105,6 +107,16 @@ export class DesignEngine {
     return new FloorPlanner(p.plot, input.program, p.compiled, input.buildingType, p.highrise.value).plan(option);
   }
 
+  /** The designer's shapes as the engine will build them, for the map to show while drawing. */
+  previewFootprint(shapes: Footprint): FootprintPreview | DesignError {
+    const frame = makeFrame(shapes.flatMap((s) => s.points));
+    const mp = this.footprints.build(shapes, (p) => toLocal(frame, p));
+    if ('ok' in mp) return mp;
+    const round = (v: number) => Math.round(v * 1e8) / 1e8;
+    const polys = mp.map((poly) => poly.map((r) => r.map((p) => toLonLat(frame, p).map(round) as LonLat)));
+    return { polys, areaM2: area(mp), parts: mp.length };
+  }
+
   run(input: EngineInput): DesignResult | DesignError {
     const t0 = now();
     const p = this.prepare(input);
@@ -116,7 +128,9 @@ export class DesignEngine {
     // the designer's own footprint, when drawn, joins the forms for this run only
     let generators = this.generators;
     if (input.footprint) {
-      const custom = customFootprintGenerators(plot.toLocalRing(input.footprint), program.minPlateM2);
+      const built = this.footprints.build(input.footprint, (p) => toLocal(plot.frame, p));
+      if ('ok' in built) return built;
+      const custom = customFootprintGenerators(built, program.minPlateM2);
       if (!Array.isArray(custom)) return custom;
       generators = [...custom, ...generators];
     }

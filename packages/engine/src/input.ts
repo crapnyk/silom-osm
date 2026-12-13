@@ -1,4 +1,4 @@
-import type { Frontage, LonLat, Program, RegimeId, RulePack } from '@massing/contracts';
+import type { Footprint, Frontage, LonLat, Program, RegimeId, RulePack } from '@massing/contracts';
 import type { PackSelection } from '@massing/rules';
 
 /** Everything one engine run needs. The API resolves zone, packs and program before calling. */
@@ -13,5 +13,5 @@ export interface EngineInput {
   disabled?: string[];
   regime?: RegimeId | 'auto';
   maxHeightM?: number; // the designer's own ceiling
-  footprint?: LonLat[]; // the designer's own ground-floor shape
+  footprint?: Footprint; // the designer's own ground-floor shapes
 }

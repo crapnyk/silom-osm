@@ -5,6 +5,8 @@ import type { BBox, Frontage, LonLat } from '@massing/contracts';
 import type { FeatureCollection } from 'geojson';
 import { useCatalog } from './design/useCatalog';
 import { useDesignRun } from './design/useDesignRun';
+import { useFootprintDraft } from './design/useFootprintDraft';
+import { footprintGeoJson } from './map/footprint-layer';
 import { MassingLegend, PlotLegend } from './map/MapOverlays';
 import { massingScene, plotBounds } from './map/massing';
 import { frontagesComplete } from './plot/FrontageEditor';
@@ -49,7 +51,7 @@ export default function App() {
   const [filter, setFilter] = useState<SiteFilter>(DEFAULT_FILTER);
   const [drawing, setDrawing] = useState(false);
   const [drawTarget, setDrawTarget] = useState<'plot' | 'footprint'>('plot'); // what map clicks add corners to
-  const [footprintDraft, setFootprintDraft] = useState<LonLat[]>([]);
+  const footprint = useFootprintDraft();
   const focusFootprint = useRef(false); // select the footprint option once the run that tests it returns
   const [mapError, setMapError] = useState('');
   const [buildingType, setBuildingType] = useState('');
@@ -139,7 +141,7 @@ export default function App() {
     if (designed) tweakTimer.current = window.setTimeout(() => run(designed, next), TWEAK_SETTLE_MS);
   };
 
-  const resetPlot = () => { setDrawing(false); setDrawTarget('plot'); setFootprintDraft([]); setPoints([]); setFrontages([]); setSiteId(null); forgetResult(); };
+  const resetPlot = () => { setDrawing(false); setDrawTarget('plot'); footprint.load([]); setPoints([]); setFrontages([]); setSiteId(null); forgetResult(); };
 
   const ready = catalog.programs.length > 0;
   const drawingPlot = drawing && drawTarget === 'plot', drawingFootprint = drawing && drawTarget === 'footprint';
@@ -150,11 +152,14 @@ export default function App() {
   const canGenerate = progress.plotReady && frontages.length > 0 && frontagesComplete(frontages) && !design.running;
   const contextOn = catalog.health?.configured === true;
   const addPoint = useCallback((p: LonLat) => {
-    if (drawTarget === 'footprint') { setFootprintDraft((c) => [...c, p]); return; }
+    if (drawTarget === 'footprint') { footprint.addClick(p); return; }
     setPoints((c) => [...c, p]); clear();
-  }, [clear, drawTarget]);
+  }, [clear, drawTarget, footprint]);
   const stopFootprint = () => { setDrawing(false); setDrawTarget('plot'); };
-  const footprintOnMap = drawingFootprint ? footprintDraft : step >= 4 ? tweaks.footprint ?? [] : [];
+  // the footprint as the engine built it (while drawing, and once tested), with the clicks of the shape in progress
+  const showFootprint = drawingFootprint || (step >= 4 && !!tweaks.footprint);
+  const footprintOnMap = useMemo(() => footprintGeoJson(showFootprint ? footprint.preview?.polys ?? [] : [], drawingFootprint ? footprint.clicks : [], footprint.tool === 'polygon'),
+    [showFootprint, drawingFootprint, footprint.preview, footprint.clicks, footprint.tool]);
   const goTo = (s: StepId) => { if (s <= furthest) setStep(s); };
 
   const footer: Record<StepId, { next?: { label: string; onClick: () => void; disabled: boolean } }> = {
@@ -219,11 +224,11 @@ export default function App() {
 
               {step === 4 && result && designed && (
                 <div className="mb-4">
-                  <FootprintCard result={result} drawing={drawingFootprint} corners={footprintDraft.length} hasFootprint={!!tweaks.footprint} running={design.running}
-                    onStart={() => { setFootprintDraft([]); setDrawTarget('footprint'); setDrawing(true); }}
-                    onFinish={() => { stopFootprint(); focusFootprint.current = true; changeTweaks({ ...tweaks, footprint: footprintDraft }); }}
-                    onCancel={() => { stopFootprint(); setFootprintDraft([]); }}
-                    onRemove={() => { setFootprintDraft([]); changeTweaks({ ...tweaks, footprint: undefined }); }} />
+                  <FootprintCard result={result} draft={footprint} drawing={drawingFootprint} hasFootprint={!!tweaks.footprint} running={design.running}
+                    onStart={() => { footprint.load(tweaks.footprint ?? []); setDrawTarget('footprint'); setDrawing(true); }}
+                    onFinish={() => { stopFootprint(); focusFootprint.current = true; changeTweaks({ ...tweaks, footprint: footprint.shapes }); }}
+                    onCancel={() => { stopFootprint(); footprint.load(tweaks.footprint ?? []); }}
+                    onRemove={() => { footprint.load([]); changeTweaks({ ...tweaks, footprint: undefined }); }} />
                 </div>
               )}
               {step === 4 && (result && designed ? (
@@ -262,7 +267,7 @@ export default function App() {
           {result && step >= 4 && <MassingLegend result={result} scheme={active} showEnvelope={showEnvelope} onToggleEnvelope={setShowEnvelope} />}
           {drawing && (
             <div className="absolute bottom-8 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-[var(--shadow-float)] animate-in">
-              <PenTool className="size-3.5" />Click the map to add {drawingFootprint ? 'footprint ' : ''}corners · <span className="font-mono">{drawingFootprint ? footprintDraft.length : points.length}</span> placed
+              <PenTool className="size-3.5" />{drawingFootprint ? 'Click the map to place the footprint shape' : <>Click the map to add corners · <span className="font-mono">{points.length}</span> placed</>}
             </div>
           )}
           <Suspense fallback={<div className="absolute inset-0 grid place-items-center"><Spinner label="Loading map…" /></div>}>

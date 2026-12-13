@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { Container } from './container.js';
 import { registerContextRoutes } from './context/routes.js';
 import { registerDesignRoutes } from './designs/routes.js';
+import { registerFootprintRoutes } from './footprints/routes.js';
 import { registerFrontageRoutes } from './frontages/routes.js';
 import { registerHealthRoutes } from './health/routes.js';
 import { HttpError } from './http/errors.js';
@@ -20,6 +21,7 @@ export function buildRouter(c: Container): Router {
   registerRulesetRoutes(router, c.rules);
   registerZoneRoutes(router, c.zones);
   registerDesignRoutes(router, c.designs);
+  registerFootprintRoutes(router, c.footprints);
   registerSiteRoutes(router, c.sites);
   registerFrontageRoutes(router, c.supabase);
   registerContextRoutes(router, c.supabase);

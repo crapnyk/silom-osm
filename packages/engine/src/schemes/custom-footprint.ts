@@ -2,7 +2,7 @@
 // breaks, and fitted to the rules (cut back to the setbacks and sky planes on every floor, shrunk where the garden
 // needs ground), so it passes. Made per request from the drawn outline; never registered as a default form.
 import type { DesignError } from '@massing/contracts';
-import { area, intersection, isSimple, type MultiPoly, offset, shrinkToArea, signedArea, type XY } from '@massing/geometry';
+import { area, intersection, type MultiPoly, offset, shrinkToArea } from '@massing/geometry';
 import type { GeneratorContext, SchemeGenerator } from './generator';
 
 export type FootprintMode = 'as-drawn' | 'fitted';
@@ -56,12 +56,9 @@ export class CustomFootprintGenerator implements SchemeGenerator {
   }
 }
 
-/** The two forms for a drawn outline (local metres), or why the outline cannot be used. */
-export function customFootprintGenerators(ring: XY[], minPlateM2: number): CustomFootprintGenerator[] | DesignError {
-  if (ring.length < 3) return { ok: false, code: 'footprint-too-few-points', error: 'The footprint needs at least 3 corners.' };
-  if (!isSimple(ring)) return { ok: false, code: 'footprint-self-intersecting', error: 'The footprint outline crosses itself. Move a corner so the edges do not cross.' };
-  const a = Math.abs(signedArea(ring));
+/** The two forms for a built footprint (local metres), or why it is too small to use. */
+export function customFootprintGenerators(mp: MultiPoly, minPlateM2: number): CustomFootprintGenerator[] | DesignError {
+  const a = area(mp);
   if (a < minPlateM2) return { ok: false, code: 'footprint-too-small', error: `The footprint is ${Math.round(a)} m², smaller than the ${minPlateM2} m² smallest usable floor.` };
-  const mp: MultiPoly = [[ring]];
   return (['as-drawn', 'fitted'] as const).map((m) => new CustomFootprintGenerator(m, mp));
 }

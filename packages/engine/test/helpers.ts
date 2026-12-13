@@ -1,6 +1,6 @@
 // Shared test setup: the shipped rule packs from rules/, and a run helper with defaults.
 import path from 'node:path';
-import type { DesignError, DesignResult, Frontage, LonLat, RulePack } from '@massing/contracts';
+import type { DesignError, DesignResult, Footprint, Frontage, LonLat, RulePack } from '@massing/contracts';
 import { makeFrame, toLonLat, XY } from '@massing/geometry';
 import { FileRuleSource } from '@massing/rules/node';
 import { DesignEngine, type EngineInput, ProgramCatalog } from '../src';
@@ -12,6 +12,8 @@ export const catalog = new ProgramCatalog();
 // Local metre shapes placed on Silom Road
 export const origin = makeFrame([[100.53, 13.725]]);
 export const ll = (pts: XY[]): LonLat[] => pts.map((p) => toLonLat(origin, p));
+/** A footprint of one drawn polygon, from local corners. */
+export const polygon = (pts: XY[]): Footprint => [{ kind: 'polygon', points: ll(pts) }];
 export const road = (edges: number[], widthM: number, connects = true): Frontage => ({ edges, widthM, widthSource: 'user', connectsToMainRoad: connects });
 
 export type RunOptions = Partial<Omit<EngineInput, 'plot' | 'frontages'>>;

@@ -9,6 +9,7 @@ import { GeoJsonParcelSource, SiteScreener, type ParcelCollection } from '@massi
 import type { ApiConfig } from './config.js';
 import { InMemoryDesignRunRepository } from './designs/design-run-repository.js';
 import { DesignService } from './designs/design-service.js';
+import { FootprintService } from './footprints/footprint-service.js';
 import { SiteService } from './sites/site-service.js';
 import { LiveBuildingChecker } from './sites/live-building-checker.js';
 import { SupabaseRuleSource } from './rulesets/supabase-rule-source.js';
@@ -25,6 +26,7 @@ export interface Container {
   zones: ZoneResolver;
   programs: ProgramCatalog;
   designs: DesignService;
+  footprints: FootprintService;
   sites: SiteService;
 }
 
@@ -48,5 +50,5 @@ export function createContainer(config: ApiConfig, data: ContainerData = {}): Co
     maxSites: config.maxSitesPerRequest, zoneConcurrency: config.zoneConcurrency,
     buildingChecker: supabase ? new LiveBuildingChecker(supabase) : undefined,
   });
-  return { config, supabase, rules, zones, programs, designs, sites };
+  return { config, supabase, rules, zones, programs, designs, footprints: new FootprintService(engine), sites };
 }
