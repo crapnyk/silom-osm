@@ -104,8 +104,9 @@ export function openingWidth(mp: MultiPoly, w: number): MultiPoly {
 /** Shrink inward until the area is at most target. Keeps the original shape. */
 export function shrinkToArea(mp: MultiPoly, target: number): MultiPoly {
   if (area(mp) <= target) return mp;
+  // the inset to a tenth of a millimetre: Clipper rounds to whole millimetres (scale S), so finer steps change nothing
   let lo = 0, hi = 60;
-  for (let i = 0; i < 30; i++) {
+  while (hi - lo > 0.1 / S) {
     const mid = (lo + hi) / 2;
     const q = offset(mp, -mid);
     if (isEmpty(q) || area(q) < target) hi = mid;

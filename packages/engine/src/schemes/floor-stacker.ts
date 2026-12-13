@@ -1,9 +1,10 @@
 // Stacks floors for one generator: each plate must fit the envelope at its top, be wide
 // enough to use, and keep total floor area within the regime's cap.
 import type { Program } from '@massing/contracts';
-import { area, isEmpty, MultiPoly, openingWidth } from '@massing/geometry';
+import { area, MultiPoly } from '@massing/geometry';
 import type { SliceSource } from '../envelope/clipped-slices';
 import type { GeneratorContext, SchemeGenerator } from './generator';
+import { UsablePlates } from './usable-plates';
 
 /** Safety bound on the loop; height caps stop stacks long before this. */
 const MAX_FLOORS = 200;
@@ -26,6 +27,7 @@ export class FloorStacker {
     private readonly program: Program,
     private readonly heightCapM: number,
     private readonly gfaCapM2: number,
+    private readonly plates: UsablePlates = new UsablePlates(),
   ) {}
 
   /** Floors that fit under the height cap: the ground floor plus whole typical floors. */
@@ -42,8 +44,7 @@ export class FloorStacker {
   }
 
   private usable(p: MultiPoly): MultiPoly | null {
-    const q = openingWidth(p, this.program.minPlateWidthM);
-    return isEmpty(q, this.program.minPlateM2) ? null : q;
+    return this.plates.usable(p, this.program);
   }
 
   stack(generator: SchemeGenerator, ctx: GeneratorContext): Stack {

@@ -99,8 +99,11 @@ real buildings. Hiring assignment, deadline 13 Dec 2026 16:36 IST. Live link mus
   plot's road edges via SiteFrame.roads), tower-taper (scale 1 − (1 − topScale)·t^curve), twist (degrees per floor). Corners
   rounded (geometry roundCorners); every plate is cut to the envelope, so they comply by construction. Generators flagged
   heightAware get ctx.targetHeightM: FloorStacker.stack bisects the aim height (the reached height falls as the aim rises) to
-  within a floor. Si Lom: 99 options, all pass, ~3.0 s warm locally, ~2.3 MB (was ~1.4 s, 1.6 MB): profile (likely garden
-  fitting re-stacking each form) before adding more. AT-12 ~6 s (timeout 15 s; it checks validity, not speed).
+  within a floor. Si Lom: 99 options, all pass, ~2.3 MB. AT-12 ~6 s (timeout 15 s; it checks validity, not speed).
+- 13 Dec speed-ups (profiled): garden fitting (fitSite re-stacking) was ~75% of a run, the plate width test the costliest
+  step. UsablePlates caches that test by plate geometry for the run (envelope-cut upper floors recur across fitting rounds,
+  height searches and variants); shrinkToArea stops at 0.1 mm. Si Lom over local HTTP ~1.4 s warm (was ~3.0 s); figures
+  moved by under 3 m², no floor count or pass changed. Next lever: the sculpted height search (~24% of a run).
 - Current checks: 109 tests pass (`npm test`), web and API builds pass; local API + web verified end to end
   (design run 201, tiles 200). Production verified 13 Dec: healthz (supabase rules), programs, sites, design run 201 (~4.7 s), run by id, tiles 200.
 

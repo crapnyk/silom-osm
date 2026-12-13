@@ -13,6 +13,7 @@ import { RegimePlanner, selectRegime } from './regimes/regime-planner';
 import { buildRuleTable } from './report/rule-table';
 import { SitePlanner } from './site/site-planner';
 import { FloorStacker, truncateStack, type Stack } from './schemes/floor-stacker';
+import { UsablePlates } from './schemes/usable-plates';
 import { ClippedSlices } from './envelope/clipped-slices';
 import { createDefaultGenerators, type SchemeGenerator } from './schemes';
 import type { GeneratorContext } from './schemes/generator';
@@ -127,6 +128,7 @@ export class DesignEngine {
     const checker = new SchemeChecker(plot, compiled, envelope, highrise.value, program);
     const site = new SitePlanner(plot, program);
     const frame = siteFrame(plot);
+    const plates = new UsablePlates(); // plates recur across forms, variants and fitting rounds: test each once
     const grounds = new Map<Scheme, MultiPoly>(); // each option's ground floor in the local frame, to tell shapes apart
     const optional = new Set(this.generators.filter((g) => g.optional).map((g) => g.id));
     const ordered = plan.regimes.filter((r) => r.eligible).sort((a, b) => Number(b.id === selected?.id) - Number(a.id === selected?.id));
@@ -141,7 +143,7 @@ export class DesignEngine {
       const reserveM = c.groundReserveM(regime.id);
       const slices = reserveM > 0 ? new ClippedSlices(envelope, offset(plot.polygon, -reserveM)) : envelope;
       const fit = (gen: SchemeGenerator, vp: typeof program, capM: number, placement?: Placement) => {
-        const stacker = new FloorStacker(slices, vp, capM, regime.gfaCapM2);
+        const stacker = new FloorStacker(slices, vp, capM, regime.gfaCapM2, plates);
         const ctx = { program: vp, coverMax, plateBudgetM2: high ? Infinity : stacker.plateBudget(), highRegime: high, frame, placement };
         return this.fitSite(gen, stacker, ctx, site, reserveM, c);
       };
